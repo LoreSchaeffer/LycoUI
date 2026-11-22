@@ -4,18 +4,22 @@ import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from '../../types/types.ts';
 import {getContrastColor} from '../../utils/theme.ts';
-import {useMediaQuery} from '../../hooks/useMediaQuery.ts';
+import {usePickerMode} from './usePickerMode';
 import Calendar from './Calendar.tsx';
-import {formatDateString, parseDateString, parseLocalDate} from './date-model';
+import {formatDateString, formatLocalDate, parseDateString, parseLocalDate} from './date-model';
 import {usePickerPopover} from './PickerPopover.tsx';
+import {usePickerField} from './usePickerField';
+import {isPickerFocusShortcut} from './picker-popover-focus';
 export {formatDateString, parseDateString} from './date-model';
 
 /**
  * Props for the DatePicker component.
  */
-export interface DatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+export interface DatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
     /** The currently selected date (controlled). Pass `null` or `undefined` to clear. */
     value?: Date | null;
+    /** Initial and reset value when used without a controlled value. */
+    defaultValue?: Date | null;
     /** Callback fired when the user selects or clears a date. */
     onChange?: (date: Date | null) => void;
     /** Placeholder text displayed when no date is selected. */
@@ -41,8 +45,10 @@ export interface DatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
      * When omitted the browser's locale is used.
      */
     locale?: string;
-    /** Name of the input, required for form integration. */
+    /** Name of the field submitting the committed value. */
     name?: string;
+    /** ID of the associated form, when the picker is outside it. */
+    form?: string;
     /** Controls validation behavior. */
     validation?: 'disabled' | 'auto' | 'valid' | 'invalid';
     /** Custom validation function. Returns null if valid, or an error message string. */
@@ -50,8 +56,6 @@ export interface DatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
     /** Custom message displayed below the input. Overrides auto-generated messages. */
     validationMessage?: string;
 }
-
-const pad2 = (n: number): string => String(n).padStart(2, '0');
 
 
 /**
@@ -65,9 +69,10 @@ const pad2 = (n: number): string => String(n).padStart(2, '0');
  * ```
  */
 export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
-    (
-        {
-            value,
+    (pickerProps, ref) => {
+        const {
+            value: controlledValue,
+            defaultValue = null,
             onChange,
             placeholder = 'Select date…',
             variant = 'primary',
@@ -78,6 +83,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
             dateFormat = 'medium',
             locale,
             name,
+            form,
             validation = 'disabled',
             validationFn,
             validationMessage,
@@ -85,22 +91,29 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
             id,
             style,
             ...props
-        },
-        ref
-    ) => {
+        } = pickerProps;
+
         const generatedId = useId();
         const pickerId = id ?? generatedId;
         const popoverId = `${pickerId}-popover`;
 
-        const [isOpen, setIsOpen] = useState(false);
+        const inputRef = useRef<HTMLInputElement>(null);
+        const {value, setValue, isOpen, setIsOpen, resetVersion, serialized: nativeValue, formField} = usePickerField({
+            value: 'value' in pickerProps ? controlledValue ?? null : undefined,
+            defaultValue, onChange, inputRef, name, serialize: formatLocalDate,
+        });
         const [viewDate, setViewDate] = useState<Date>(() => value ?? new Date());
 
         const [inputValue, setInputValue] = useState('');
         const [isInvalid, setIsInvalid] = useState(false);
 
         const containerRef = useRef<HTMLDivElement>(null);
-        const inputRef = useRef<HTMLInputElement>(null);
-        const {popoverRef, popoverStyles} = usePickerPopover(isOpen, containerRef, popoverId, () => setIsOpen(false));
+        const {compact, native} = usePickerMode('date');
+        const {popoverRef, popoverStyles, focusContents, onPopoverKeyDown} = usePickerPopover(isOpen, containerRef, () => setIsOpen(false), {
+            compact,
+            inputRef,
+            native,
+        });
 
         const mergedRef = useCallback(
             (node: HTMLDivElement | null) => {
@@ -112,7 +125,6 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
         );
 
         const isColored = variant !== 'default';
-        const isMobile = useMediaQuery('(max-width: 768px)');
         
         const autoMessage = validation === 'auto' && validationFn ? validationFn(value ?? null) : null;
         const finalMessage = validationMessage || autoMessage;
@@ -124,11 +136,6 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
             return formatDateString(value, dateFormat, locale);
         }, [value, locale, dateFormat]);
 
-        const nativeValue = useMemo(() => {
-            if (!value) return '';
-            return `${value.getFullYear()}-${pad2(value.getMonth() + 1)}-${pad2(value.getDate())}`;
-        }, [value]);
-
         // Sync viewDate and input state when value changes externally
         useEffect(() => {
             if (value) {
@@ -139,35 +146,36 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                 setInputValue('');
                 setIsInvalid(false);
             }
-        }, [value, displayValue]);
+        }, [value, displayValue, resetVersion]);
 
         const handleSelectDate = useCallback(
             (date: Date) => {
-                onChange?.(date);
+                setValue(date);
                 setIsOpen(false);
+                inputRef.current?.focus();
             },
-            [onChange]
+            [setValue]
         );
 
         const handleClear = useCallback(
             (e: React.MouseEvent) => {
                 e.stopPropagation();
-                onChange?.(null);
+                setValue(null);
                 setInputValue('');
                 setIsInvalid(false);
             },
-            [onChange]
+            [setValue]
         );
 
         const handleNativeChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
             const val = e.target.value;
             if (!val) {
-                onChange?.(null);
+                setValue(null);
                 return;
             }
             const date = parseLocalDate(val);
-            if (date) onChange?.(date);
-        }, [onChange]);
+            if (date) setValue(date);
+        }, [setValue]);
 
         const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
             const val = e.target.value;
@@ -176,22 +184,23 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
         }, []);
 
         const handleInputCommit = useCallback(() => {
+            if (inputValue === displayValue) return;
             if (!inputValue) {
                 setIsInvalid(false);
-                onChange?.(null);
+                setValue(null);
                 return;
             }
 
-            const parsed = parseDateString(inputValue, dateFormat);
+            const parsed = parseDateString(inputValue, dateFormat, locale, value ?? undefined);
             if (parsed) {
                 setIsInvalid(false);
                 setViewDate(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
-                onChange?.(parsed);
+                setValue(parsed);
             } else {
                 setIsInvalid(true);
                 setInputValue(displayValue);
             }
-        }, [dateFormat, displayValue, inputValue, onChange]);
+        }, [dateFormat, displayValue, inputValue, locale, setValue, value]);
 
         const handlePrevMonth = useCallback(() => {
             setViewDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
@@ -204,17 +213,23 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
         const handleTriggerKeyDown = useCallback(
             (e: KeyboardEvent<HTMLInputElement>) => {
                 if (disabled) return;
-                if (e.key === 'Enter') {
+                if (isPickerFocusShortcut(e, isOpen)) {
+                    e.preventDefault();
+                    setIsOpen(true);
+                    focusContents();
+                } else if (e.key === 'Enter') {
                     e.preventDefault();
                     handleInputCommit();
                     setIsOpen(false);
-                } else if (e.key === 'Escape') {
+                } else if (e.key === 'Escape' && isOpen) {
+                    e.preventDefault();
+                    e.stopPropagation();
                     setIsOpen(false);
                 } else if (e.key === 'Tab') {
                     setIsOpen(false);
                 }
             },
-            [disabled, handleInputCommit]
+            [disabled, focusContents, handleInputCommit, isOpen]
         );
 
         const colorBase = isColored
@@ -241,18 +256,19 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     size !== 'md' && `datepicker-${size}`,
                     disabled && 'is-disabled',
                     isComponentInvalid && 'is-invalid',
-                    isOpen && 'is-open',
+                    isOpen && !native && 'is-open',
                     className
                 )}
                 style={inlineStyle}
                 {...props}
             >
+                {name != null && <input type="text" hidden readOnly name={name} form={form} disabled={disabled} {...formField}/>}
                 <div
-                    className="datepicker-trigger"
+                    className={clsx('datepicker-trigger', native && 'is-native')}
                     onClick={(e) => {
                         e.stopPropagation(); // CRITICAL: Prevent bubbling to document
                         if (disabled) return;
-                        if (!isOpen) setIsOpen(true);
+                        if (!native && !isOpen) setIsOpen(true);
                         inputRef.current?.focus();
                     }}
                 >
@@ -268,22 +284,24 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
 
                     <input
                         ref={inputRef}
-                        type={isMobile ? "date" : "text"}
+                        type={native ? "date" : "text"}
                         className="datepicker-input"
                         placeholder={placeholder}
-                        value={isMobile ? nativeValue : inputValue}
-                        onChange={isMobile ? handleNativeChange : handleInputChange}
+                        value={native ? nativeValue : inputValue}
+                        onChange={native ? handleNativeChange : handleInputChange}
                         onClick={(e) => {
                             e.stopPropagation();
-                            if (!isMobile && !disabled && !isOpen) setIsOpen(true);
+                            if (!native && !disabled && !isOpen) setIsOpen(true);
                         }}
-                        onKeyDown={!isMobile ? handleTriggerKeyDown : undefined}
-                        onBlur={!isMobile ? handleInputCommit : undefined}
+                        onKeyDown={native ? undefined : handleTriggerKeyDown}
+                        onBlur={native ? undefined : (event) => {
+                            if (!popoverRef.current?.contains(event.relatedTarget)) handleInputCommit();
+                        }}
                         disabled={disabled}
-                        aria-haspopup={!isMobile ? "dialog" : undefined}
-                        aria-expanded={!isMobile ? isOpen : undefined}
-                        aria-controls={!isMobile ? popoverId : undefined}
-                        name={name}
+                        aria-haspopup={native ? undefined : "dialog"}
+                        aria-expanded={native ? undefined : isOpen}
+                        aria-controls={native ? undefined : popoverId}
+                        form={form}
                         aria-invalid={isComponentInvalid}
                     />
 
@@ -312,20 +330,15 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     </svg>
                 </div>
 
-                {!isMobile && isOpen && createPortal(
+                {isOpen && createPortal(
                     <div
                         ref={popoverRef}
                         id={popoverId}
                         className="datepicker-popover"
                         role="dialog"
                         aria-label="Date picker calendar"
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
-                                event.preventDefault();
-                                setIsOpen(false);
-                                inputRef.current?.focus();
-                            }
-                        }}
+                        tabIndex={-1}
+                        onKeyDown={onPopoverKeyDown}
                         style={{
                             ...popoverStyles,
                             ...(isColored ? {

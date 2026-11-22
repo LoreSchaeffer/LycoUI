@@ -7,6 +7,7 @@ import {useFieldValidation} from '../../hooks/useFieldValidation';
 import {FieldLabel} from '../Input/FieldLabel';
 import {FieldMessage} from '../Input/FieldMessage';
 import {useInputState} from '../Input/useInputState';
+import {fieldDescription} from '../Input/InputRenderer';
 
 /**
  * TextareaValidation state options.
@@ -65,6 +66,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             id,
             style,
             required,
+            'aria-describedby': describedBy,
+            'aria-invalid': ariaInvalid,
             ...props
         },
         ref
@@ -143,8 +146,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
                         onFocus={handleFocus}
                         onBlur={handleBlur}
                         required={required}
-                        aria-invalid={visualValidation === 'invalid' ? true : undefined}
-                        aria-describedby={displayMessage ? messageId : undefined}
+                        aria-invalid={visualValidation === 'invalid' ? true : ariaInvalid}
+                        aria-describedby={fieldDescription(describedBy, displayMessage ? messageId : undefined)}
                         {...props}
                     />
 

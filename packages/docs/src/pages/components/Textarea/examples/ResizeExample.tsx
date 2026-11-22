@@ -41,38 +41,18 @@ export default function ResizeExample() {
 
 export const vanillaHtml = `
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea textarea-resize-both is-filled">
-      <textarea id="resize-b" class="textarea-field">Drag the bottom right corner in any direction.</textarea>
-      <label class="textarea-label" for="resize-b">Both (Default)</label>
-    </div>
-  </div>
+  <textarea class="textarea-custom" data-label="Both (Default)" data-resize="both">Drag the bottom right corner in any direction.</textarea>
 </div>
 
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea textarea-resize-vertical is-filled">
-      <textarea id="resize-v" class="textarea-field">Drag the bottom right corner up or down.</textarea>
-      <label class="textarea-label" for="resize-v">Vertical</label>
-    </div>
-  </div>
+  <textarea class="textarea-custom" data-label="Vertical" data-resize="vertical">Drag the bottom right corner up or down.</textarea>
 </div>
 
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea textarea-resize-horizontal is-filled">
-      <textarea id="resize-h" class="textarea-field">Drag the bottom right corner left or right.</textarea>
-      <label class="textarea-label" for="resize-h">Horizontal</label>
-    </div>
-  </div>
+  <textarea class="textarea-custom" data-label="Horizontal" data-resize="horizontal">Drag the bottom right corner left or right.</textarea>
 </div>
 
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea textarea-resize-none is-filled">
-      <textarea id="resize-n" class="textarea-field">This textarea cannot be resized.</textarea>
-      <label class="textarea-label" for="resize-n">None</label>
-    </div>
-  </div>
+  <textarea class="textarea-custom" data-label="None" data-resize="none">This textarea cannot be resized.</textarea>
 </div>
 `;

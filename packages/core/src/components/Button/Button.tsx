@@ -3,7 +3,6 @@ import {type ButtonHTMLAttributes, type CSSProperties, forwardRef, memo, type Re
 import clsx from 'clsx';
 import type {Alignment, FullVariant, SizeVariant} from '../../types/types';
 import {Spinner, type SpinnerType} from '../Spinner';
-import {getContrastColor} from '../../utils/theme';
 import {classContract} from '../../styles/class-contract';
 
 /**
@@ -63,6 +62,7 @@ export const Button = memo(forwardRef<HTMLButtonElement, ButtonProps>((
         className,
         disabled,
         style,
+        'aria-busy': ariaBusy,
         ...props
     }, ref) => {
 
@@ -71,10 +71,9 @@ export const Button = memo(forwardRef<HTMLButtonElement, ButtonProps>((
 
     const showSpinnerStart = isLoading && (Boolean(iconStart) || !iconEnd);
     const showSpinnerEnd = isLoading && Boolean(iconEnd) && !iconStart;
+    const spinner = isLoading && <Spinner size={size} type={spinnerType} className="btn-spinner" aria-hidden="true"/>;
 
     const mergedStyle: CSSProperties = {
-        '--btn-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-        '--btn-color-contrast': getContrastColor(variant),
         ...(align !== 'center' ? {justifyContent: align === 'start' ? 'flex-start' : 'flex-end'} : {}),
         ...style
     } as CSSProperties;
@@ -83,8 +82,10 @@ export const Button = memo(forwardRef<HTMLButtonElement, ButtonProps>((
         <button
             ref={ref}
             disabled={isDisabled}
+            aria-busy={isLoading ? true : ariaBusy}
             className={clsx(
                 classContract.button.root,
+                `btn-${variant}`,
                 size && size !== 'md' && classContract.button.size(size),
                 outlined && classContract.button.outline,
                 ghost && 'btn-ghost',
@@ -92,7 +93,6 @@ export const Button = memo(forwardRef<HTMLButtonElement, ButtonProps>((
                 btnStatic && 'btn-static',
                 isLoading && 'btn-loading',
                 isIconOnly && 'btn-icon-only',
-                variant === 'white' && 'btn-white',
                 flat && classContract.button.flat,
                 className
             )}
@@ -101,7 +101,7 @@ export const Button = memo(forwardRef<HTMLButtonElement, ButtonProps>((
         >
             {isIconOnly && (
                 <span className={classContract.button.icon}>
-                    {isLoading ? <Spinner size={size} type={spinnerType} className="btn-spinner"/> : icon}
+                    {isLoading ? spinner : icon}
                 </span>
             )}
 
@@ -109,7 +109,7 @@ export const Button = memo(forwardRef<HTMLButtonElement, ButtonProps>((
                 <>
                     {(showSpinnerStart || (!isLoading && iconStart)) && (
                         <span className={`${classContract.button.icon} ${classContract.button.iconStart}`}>
-                            {showSpinnerStart ? <Spinner size={size} type={spinnerType} className="btn-spinner"/> : iconStart}
+                            {showSpinnerStart ? spinner : iconStart}
                         </span>
                     )}
 
@@ -117,7 +117,7 @@ export const Button = memo(forwardRef<HTMLButtonElement, ButtonProps>((
 
                     {(showSpinnerEnd || (!isLoading && iconEnd)) && (
                         <span className={`${classContract.button.icon} ${classContract.button.iconEnd}`}>
-                            {showSpinnerEnd ? <Spinner size={size} type={spinnerType} className="btn-spinner"/> : iconEnd}
+                            {showSpinnerEnd ? spinner : iconEnd}
                         </span>
                     )}
                 </>

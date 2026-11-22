@@ -6,10 +6,13 @@ export const description = 'Combine searchable and allowCustomValues to let user
 export const order = 5;
 
 export const vanillaHtml = `
-<!-- When using the vanilla JS bundle, add data-searchable and data-allow-custom. -->
-<select class="select-custom" data-searchable="true" data-allow-custom="true" data-validate-pattern="^[^@]+@[^@]+\\.[a-zA-Z]{2,}$" data-validate-message="Invalid email address">
+<label for="contact-email">Contact email</label>
+<select id="contact-email" name="email" class="select-custom" data-searchable="true" data-allow-custom="true"
+    data-placeholder="Enter or select email..." data-validate-pattern="[^\\s@]+@[^\\s@]+\\.[^\\s@]+" data-validate-message="Please enter a valid email address.">
+    <option value="" disabled selected>Enter or select email...</option>
     <option value="user@example.com">user@example.com</option>
     <option value="admin@example.com">admin@example.com</option>
+    <option value="support@example.com">support@example.com</option>
 </select>
 `;
 
@@ -33,6 +36,7 @@ export default function CustomValuesExample() {
     return (
         <div style={{maxWidth: '300px'}}>
             <Select
+                aria-label="Contact email"
                 searchable
                 allowCustomValues
                 validate={validateEmail}

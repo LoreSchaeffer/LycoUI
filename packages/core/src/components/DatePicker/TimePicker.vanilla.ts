@@ -1,54 +1,46 @@
-import {formatTime, parseTime} from './time-model';
-import {createPickerShell, emitPickerChange, renderTimePicker, setPickerValidity, type PickerShell} from './PickerRenderer';
+import {formatTime, parsePickerTime} from './time-model';
+import {createPickerShell, isPickerInput, type PickerShell} from './PickerRenderer';
+import {renderTimePicker} from './PickerTimeWheel.vanilla';
+import {bindPickerField, type PickerFieldBinding} from './picker-field.vanilla';
 import {controllerRegistry} from '../../vanilla/controller-registry';
+import {elementsInRoot} from '../../vanilla/scoped-dom';
 
 export class LycoTimePickerController {
   private readonly input: HTMLInputElement;
   private readonly shell: PickerShell;
-  private readonly onChange = (): void => this.normalize();
+  private readonly field: PickerFieldBinding;
 
   constructor(input: HTMLInputElement) {
     this.input = input;
-    this.shell = createPickerShell(input, 'time', 'Time picker');
-    this.renderPopover();
-    input.addEventListener('change', this.onChange);
+    this.shell = createPickerShell(input, 'time', 'Time picker', () => this.field.prepareOpen());
+    this.field = bindPickerField(input, this.shell, {
+      kind: 'time',
+      normalize: (value) => {
+        if (value === '') return '';
+        const time = parsePickerTime(value);
+        return time ? formatTime(time) + time.seconds : null;
+      },
+      render: (value) => this.renderPopover(value),
+    });
+    this.field.refresh();
   }
 
-  private normalize(): void {
-    if (!this.input.value) {
-      setPickerValidity(this.input, true);
-      emitPickerChange(this.input, 'time');
-      return;
-    }
-    const time = parseTime(this.input.value);
-    if (!time) {
-      setPickerValidity(this.input, false);
-      return;
-    }
-    // Native time inputs accept only the machine-readable 24-hour value. A
-    // display formatter may use 12-hour text, but form submission must remain valid.
-    this.input.value = formatTime(time);
-    setPickerValidity(this.input, true);
-    emitPickerChange(this.input, 'time');
-  }
-
-  private renderPopover(): void {
-    const time = parseTime(this.input.value) ?? {hours: 0, minutes: 0};
+  private renderPopover(value: string): void {
+    const time = parsePickerTime(value) ?? {hours: 0, minutes: 0, seconds: ''};
     renderTimePicker(this.shell.popover, time.hours, time.minutes, this.input.getAttribute('data-use-12-hour') === 'true', (hours, minutes) => {
-      this.input.value = formatTime({hours, minutes});
-      this.normalize();
-      this.renderPopover();
+      this.field.commit(formatTime({hours, minutes}) + time.seconds);
     });
   }
 
   destroy(): void {
-    this.input.removeEventListener('change', this.onChange);
+    this.field.destroy();
     this.shell.destroy();
   }
 }
 
 export function initLycoTimePickers(root: ParentNode = document): void {
-  root.querySelectorAll<HTMLInputElement>('[data-lyco-timepicker]').forEach((input) => {
+  elementsInRoot(root, '[data-lyco-timepicker]').forEach((input) => {
+    if (!isPickerInput(input, 'time') || !input.parentNode) return;
     if (controllerRegistry.get(input, 'timepicker')) return;
     controllerRegistry.register(input, 'timepicker', new LycoTimePickerController(input));
   });

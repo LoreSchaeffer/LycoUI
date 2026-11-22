@@ -15,21 +15,25 @@ export interface DataTableHeadProps<T> {
     selectable: boolean;
     allSelected: boolean;
     someSelected: boolean;
+    selectionDisabled: boolean;
     sortColumn?: string;
     sortDirection: SortDirection;
     onSort: (columnId: string) => void;
     onSelectAll: (checked: boolean) => void;
 }
 
-export function DataTableHead<T>({columns, dragEnabled, selectable, allSelected, someSelected, sortColumn, sortDirection, onSort, onSelectAll}: DataTableHeadProps<T>): ReactElement {
+export function DataTableHead<T>({columns, dragEnabled, selectable, allSelected, someSelected, selectionDisabled, sortColumn, sortDirection, onSort, onSelectAll}: DataTableHeadProps<T>): ReactElement {
     return <TableHeadRegion><TableRow>
-        {dragEnabled && <TableCell isHeader className="data-table-drag-header" aria-label="Drag handle"/>}
-        {selectable && <TableCell isHeader className="data-table-select-cell"><Checkbox checked={allSelected} indeterminate={someSelected} onChange={(event) => onSelectAll(event.target.checked)} aria-label="Select all rows"/></TableCell>}
+        {dragEnabled && <TableCell isHeader className="data-table-drag-header" aria-label="Reorder rows"/>}
+        {selectable && <TableCell isHeader className="data-table-select-cell"><Checkbox checked={allSelected} indeterminate={someSelected} disabled={selectionDisabled} onChange={(event) => onSelectAll(event.target.checked)} aria-label="Select all rows"/></TableCell>}
         {columns.map((column) => {
             const sortable = !dragEnabled && column.sortable !== false;
-            const sorted = sortColumn === column.id;
-            return <TableCell key={column.id} isHeader className={clsx('data-table-th', sortable && 'data-table-th-sortable', sorted && 'data-table-th-sorted')} style={column.minWidth ? {minWidth: column.minWidth} : undefined} onClick={sortable ? () => onSort(column.id) : undefined} aria-sort={sorted ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}>
-                <span className="data-table-th-content"><span>{column.header}</span>{sortable && <span className="data-table-sort-icon"><SortIcon sorted={sorted} direction={sortDirection}/></span>}</span>
+            const sorted = sortable && sortColumn === column.id;
+            return <TableCell key={column.id} isHeader className={clsx('data-table-th', sortable && 'data-table-th-sortable', sorted && 'data-table-th-sorted')} style={column.minWidth ? {minWidth: column.minWidth} : undefined} aria-sort={sorted ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}>
+                {sortable ? <button type="button" className="data-table-th-content data-table-sort-button" onClick={() => onSort(column.id)}>
+                    <span>{column.header}</span>
+                    <span className="data-table-sort-icon"><SortIcon sorted={sorted} direction={sortDirection}/></span>
+                </button> : <span className="data-table-th-content">{column.header}</span>}
             </TableCell>;
         })}
     </TableRow></TableHeadRegion>;

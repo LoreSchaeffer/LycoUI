@@ -4,6 +4,9 @@ import dts from 'vite-plugin-dts';
 import { resolve } from 'node:path';
 import fs from 'node:fs';
 
+// Keep the syntax target stable across Vite updates. Runtime coverage is measured separately.
+const browserTargets = ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'];
+
 function injectFontsPlugin() {
     return {
         name: 'copy-and-inject-fonts',
@@ -44,6 +47,8 @@ export default defineConfig({
         injectFontsPlugin()
     ],
     build: {
+        target: browserTargets,
+        cssTarget: browserTargets,
         sourcemap: true,
         emptyOutDir: true,
         lib: {
@@ -52,7 +57,7 @@ export default defineConfig({
                 vanilla: resolve(import.meta.dirname, 'src/vanilla.ts'),
             },
             name: 'LycoUI',
-            fileName: (format, entryName) => `${entryName}.${format}.js`,
+            fileName: (format, entryName) => format === 'cjs' ? `${entryName}.cjs` : `${entryName}.${format}.js`,
             formats: ['es', 'cjs']
         },
         rolldownOptions: {

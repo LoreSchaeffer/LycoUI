@@ -7,11 +7,26 @@ export const description = <p>Wrap your app in a <code>NotificationProvider</cod
 export const order = 4;
 
 export const vanillaHtml = `
-<script type="module">import {notification} from "@loreschaeffer/lyco-ui/vanilla"; window.__lycoNotification = notification;</script>
-<!-- Change the default position before showing -->
-<script>
-  window.__lycoNotification.setPosition('top-left');
-  window.__lycoNotification.show({ message: 'Top-left notification!' });
+<form id="notification-position-demo">
+  <label for="notification-position">Position</label>
+  <select id="notification-position" name="position">
+    <option value="top-left">Top left</option>
+    <option value="top-right">Top right</option>
+    <option value="bottom-left">Bottom left</option>
+    <option value="bottom-right" selected>Bottom right</option>
+  </select>
+  <button type="submit" class="btn btn-primary">Fire notification</button>
+</form>
+<script type="module">
+  import {notification} from '@loreschaeffer/lyco-ui/vanilla';
+
+  const form = document.getElementById('notification-position-demo');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const position = new FormData(form).get('position');
+    notification.setPosition(position);
+    notification.show({message: 'Notification shown at ' + position.replaceAll('-', ' ') + '.'});
+  });
 </script>
 `;
 

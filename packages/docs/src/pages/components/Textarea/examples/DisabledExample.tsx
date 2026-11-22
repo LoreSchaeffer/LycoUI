@@ -27,20 +27,10 @@ export default function DisabledExample() {
 
 export const vanillaHtml = `
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea is-disabled is-filled">
-      <textarea id="disabled-input" class="textarea-field" disabled>You cannot edit or focus me.</textarea>
-      <label class="textarea-label" for="disabled-input">Disabled Textarea</label>
-    </div>
-  </div>
+  <textarea class="textarea-custom" data-label="Disabled Textarea" disabled>You cannot edit or focus me.</textarea>
 </div>
 
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea is-readonly is-filled">
-      <textarea id="readonly-input" class="textarea-field" readonly>You can focus and copy me, but not edit.</textarea>
-      <label class="textarea-label" for="readonly-input">Readonly Textarea</label>
-    </div>
-  </div>
+  <textarea class="textarea-custom" data-label="Readonly Textarea" readonly>You can focus and copy me, but not edit.</textarea>
 </div>
 `;

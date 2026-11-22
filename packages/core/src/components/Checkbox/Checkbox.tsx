@@ -1,8 +1,8 @@
 import './Checkbox.scss';
-import {type CSSProperties, forwardRef, type InputHTMLAttributes, memo, type ReactNode, useId} from 'react';
+import {forwardRef, type InputHTMLAttributes, memo, type ReactNode, useId, useImperativeHandle, useLayoutEffect, useRef} from 'react';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from "../../types/types.ts";
-import {getContrastColor} from '../../utils/theme.ts';
+import {onCheckboxReset} from './checkbox-state';
 
 /**
  * CheckboxProps.
@@ -26,8 +26,7 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
     size?: SizeVariant;
 
     /**
-     * Whether the checkbox is in an indeterminate state.
-     * Note: This prop currently handles only the type definition. Internal JS is needed for DOM indeterminate.
+     * Whether the checkbox displays a mixed state. The checked value still controls form submission.
      */
     indeterminate?: boolean;
 }
@@ -44,30 +43,38 @@ export const Checkbox = memo(forwardRef<HTMLInputElement, CheckboxProps>((
         disabled,
         id,
         style,
+        indeterminate,
         ...props
     }, ref) => {
 
     const generatedId = useId();
     const inputId = id ?? generatedId;
     const isColored = variant !== 'default';
+    const inputRef = useRef<HTMLInputElement>(null);
+    const managedMixedState = useRef(indeterminate !== undefined);
+    useLayoutEffect(() => {
+        const input = inputRef.current;
+        if (!input || (!managedMixedState.current && indeterminate === undefined)) return;
+        input.indeterminate = indeterminate ?? false;
+        managedMixedState.current = indeterminate !== undefined;
+        if (indeterminate !== undefined) return onCheckboxReset(input, () => indeterminate);
+    }, [indeterminate]);
+    useImperativeHandle(ref, () => inputRef.current!, []);
 
     return (
         <label
             htmlFor={inputId}
             className={clsx(
                 'checkbox',
+                isColored && `checkbox-${variant}`,
                 disabled && 'is-disabled',
                 size !== 'md' && `checkbox-${size}`,
                 className
             )}
-            style={isColored ? {
-                '--checkbox-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-                '--checkbox-color-contrast': getContrastColor(variant),
-                ...style
-            } as CSSProperties : style}
+            style={style}
         >
             <input
-                ref={ref}
+                ref={inputRef}
                 type="checkbox"
                 id={inputId}
                 disabled={disabled}

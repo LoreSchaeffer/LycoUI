@@ -1,12 +1,12 @@
 import {Button} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Color Variants';
-export const description = <p>The <code>variant</code> prop dynamically maps to global theme hues and automatically calculates optimal text contrast.</p>;
+export const description = <p>Set <code>variant</code> in React or use a <code>btn-*</code> color class in HTML. Filled and transparent buttons use separate foreground colors so text stays readable on the built-in surfaces. When overriding a fill with <code>--btn-color-base</code>, set <code>--btn-color-contrast</code> to match.</p>;
 export const order = 0;
 
 export const vanillaHtml = `
 <button class="btn btn-primary">Primary</button>
-<button class="btn btn-neutral">Neutral</button>
+<button class="btn btn-secondary">Neutral</button>
 <button class="btn btn-danger">Danger</button>
 <button class="btn btn-warning">Warning</button>
 <button class="btn btn-success">Success</button>

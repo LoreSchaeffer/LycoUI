@@ -2,24 +2,11 @@ import {useState} from 'react';
 import {DatePicker} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Formatting & Localization';
-export const description = 'Use `dateFormat` and `locale` to customize the date string presentation in the trigger. The input continues to support manual typing using OS defaults (e.g., mm/dd/yyyy in en-US).';
+export const description = 'In React, set `dateFormat` and `locale` to format the displayed date. The native HTML field uses the browser’s date format and submits the value as YYYY-MM-DD.';
 export const order = 5;
 
 export const vanillaHtml = `
-<div class="datepicker">
-  <!-- Note: In vanilla HTML, formatting is handled purely by the developer via JS before setting the value -->
-  <div class="datepicker-trigger" data-lyco-datepicker data-date-format="full" data-locale="en-US">
-    <div class="datepicker-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-        <line x1="16" y1="2" x2="16" y2="6"></line>
-        <line x1="8" y1="2" x2="8" y2="6"></line>
-        <line x1="3" y1="10" x2="21" y2="10"></line>
-      </svg>
-    </div>
-    <input type="text" class="datepicker-input" placeholder="Select a date..." />
-  </div>
-</div>
+<input type="date" name="date" value="2026-09-15" aria-label="Select date" data-lyco-datepicker />
 `;
 
 export default function FormattingExample() {

@@ -1,88 +1,38 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import type {ContextMenuItemDef, ContextMenuState} from './ContextMenuContext';
-import {ContextMenuContext} from './ContextMenuContext';
+import {menuPortalHost} from '../../primitives/Menu/menu-surface';
 import {ContextMenu} from './ContextMenu';
-import {createDismissableLayer} from '../../interaction/dismissable-layer';
+import {ContextMenuAnchorContext, ContextMenuContext, type ContextMenuItemDef} from './ContextMenuContext';
 
-/**
- * ContextMenuProviderProps.
- */
 export interface ContextMenuProviderProps {
     children: React.ReactNode;
 }
 
-/**
- * ContextMenuProvider component.
- */
+interface MenuInvocation {
+    trigger: HTMLElement;
+    x: number;
+    y: number;
+    items: ContextMenuItemDef[];
+    version: number;
+}
+
 export const ContextMenuProvider: React.FC<ContextMenuProviderProps> = ({children}) => {
-    const [state, setState] = useState<ContextMenuState>({
-        isOpen: false,
-        x: 0,
-        y: 0,
-        items: []
-    });
-
-    const hideContextMenu = useCallback(() => {
-        setState(prev => prev.isOpen ? {...prev, isOpen: false} : prev);
+    const [invocation, setInvocation] = useState<MenuInvocation | null>(null);
+    const nextVersion = useRef(0);
+    const hideContextMenu = useCallback(() => setInvocation(null), []);
+    const showContextMenu = useCallback((event: React.MouseEvent | React.KeyboardEvent, items: ContextMenuItemDef[]) => {
+        if (event.defaultPrevented) return;
+        if ('key' in event && event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setInvocation({trigger: event.currentTarget as HTMLElement, x: 'clientX' in event ? event.clientX : 0, y: 'clientY' in event ? event.clientY : 0, items, version: ++nextVersion.current});
     }, []);
-
-    const showContextMenu = useCallback((e: React.MouseEvent, items: ContextMenuItemDef[]) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        setState({
-            isOpen: true,
-            x: e.clientX,
-            y: e.clientY,
-            items
-        });
-    }, []);
-
-    useEffect(() => {
-        if (!state.isOpen) return;
-
-        const handleScroll = () => {
-            hideContextMenu();
-        };
-
-        const handleBlur = () => {
-            hideContextMenu();
-        };
-
-        const releaseDismissableLayer = createDismissableLayer({
-            contains: (target) => document.querySelector('.context-menu')?.contains(target) ?? false,
-            onDismiss: hideContextMenu
-        });
-        window.addEventListener('scroll', handleScroll, {passive: true, capture: true});
-        window.addEventListener('blur', handleBlur);
-
-        return () => {
-            releaseDismissableLayer();
-            window.removeEventListener('scroll', handleScroll, {capture: true});
-            window.removeEventListener('blur', handleBlur);
-        };
-    }, [state.isOpen, hideContextMenu]);
-
-    const contextValue = useMemo(() => ({
-        showContextMenu,
-        hideContextMenu
-    }), [showContextMenu, hideContextMenu]);
-
-    return (
-        <ContextMenuContext.Provider value={contextValue}>
-            {children}
-            {state.isOpen && typeof document !== 'undefined' && createPortal(
-                <ContextMenu
-                    items={state.items}
-                    x={state.x}
-                    y={state.y}
-                    onClose={hideContextMenu}
-                    isRoot
-                />,
-                document.body
-            )}
-        </ContextMenuContext.Provider>
-    );
+    const contextValue = useMemo(() => ({showContextMenu, hideContextMenu}), [showContextMenu, hideContextMenu]);
+    return <ContextMenuContext.Provider value={contextValue}>
+        {children}
+        {invocation && createPortal(<ContextMenuAnchorContext.Provider value={invocation.trigger}>
+            <ContextMenu key={invocation.version} items={invocation.items} x={invocation.x} y={invocation.y} onClose={hideContextMenu} isRoot/>
+        </ContextMenuAnchorContext.Provider>, menuPortalHost(invocation.trigger))}
+    </ContextMenuContext.Provider>;
 };
 ContextMenuProvider.displayName = 'ContextMenuProvider';

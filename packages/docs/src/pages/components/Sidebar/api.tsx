@@ -23,7 +23,7 @@ export const sidebarProps: PropDefinition[] = [
         name: 'resizable',
         type: 'boolean',
         defaultValue: 'false',
-        description: 'Enables a drag handle to resize the sidebar width.'
+        description: 'Enables a keyboard-accessible resize handle that accepts mouse, touch and pen input.'
     },
     {
         name: 'variant',
@@ -52,7 +52,12 @@ export const sidebarProps: PropDefinition[] = [
     {
         name: 'onClose',
         type: '() => void',
-        description: 'Callback fired when the backdrop is clicked (in overlay mode).'
+        description: 'Requests closure when the backdrop is clicked or Escape is pressed in overlay mode.'
+    },
+    {
+        name: 'returnFocusRef',
+        type: 'React.RefObject<HTMLElement | null>',
+        description: 'Optional element to focus when the overlay closes. Use it when several controls can open the drawer.'
     }
 ];
 

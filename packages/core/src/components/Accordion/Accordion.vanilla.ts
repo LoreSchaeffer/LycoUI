@@ -1,34 +1,32 @@
-export function initLycoAccordions(): void {
-    const accordions = document.querySelectorAll<HTMLDivElement>('.accordion-custom:not([data-lyco-initialized])');
+import {BaseController} from '../../vanilla/BaseController';
+import {controllerRegistry} from '../../vanilla/controller-registry';
+import {elementsInRoot, preserveDomAttributes} from '../../vanilla/scoped-dom';
+
+export function initLycoAccordions(root: ParentNode = document): void {
+    const accordions = elementsInRoot<HTMLDivElement>(root, '.accordion-custom');
     accordions.forEach(accordion => {
-        if (!accordion.dataset.lycoInitialized) {
-            new LycoAccordionController(accordion);
+        if (!controllerRegistry.get(accordion, 'accordion')) {
+            controllerRegistry.register(accordion, 'accordion', new LycoAccordionController(accordion));
             accordion.dataset.lycoInitialized = 'true';
         }
     });
 }
 
-class LycoAccordionController {
-    private readonly customElement: HTMLDivElement;
-    private readonly wrapper: HTMLDivElement;
+class LycoAccordionController extends BaseController {
     private readonly allowMultiple: boolean;
     private items: AccordionItemController[] = [];
 
     constructor(customElement: HTMLDivElement) {
-        this.customElement = customElement;
+        super();
         this.allowMultiple = customElement.getAttribute('data-allow-multiple') === 'true';
         const variant = customElement.getAttribute('data-variant') || 'primary';
         const flush = customElement.getAttribute('data-flush') === 'true';
 
-        this.wrapper = document.createElement('div');
-        this.wrapper.className = 'accordion';
-        this.wrapper.style.setProperty('--accordion-color-base', `var(--${variant}-500, var(--color-${variant}))`);
+        this.addCleanup(preserveDomAttributes(customElement, ['class', 'style']));
+        customElement.classList.add('accordion');
+        customElement.style.setProperty('--accordion-color-base', `var(--${variant}-500, var(--color-${variant}))`);
         if (flush) {
-            this.wrapper.classList.add('accordion-flush');
-        }
-
-        if (customElement.id) {
-            this.wrapper.id = customElement.id;
+            customElement.classList.add('accordion-flush');
         }
 
         const customItems = customElement.querySelectorAll<HTMLDivElement>(':scope > .accordion-item-custom');
@@ -36,10 +34,8 @@ class LycoAccordionController {
         customItems.forEach(customItem => {
             const itemController = new AccordionItemController(customItem, this, index++);
             this.items.push(itemController);
-            this.wrapper.appendChild(itemController.getElement());
+            this.addCleanup(() => itemController.destroy());
         });
-
-        customElement.parentNode?.replaceChild(this.wrapper, customElement);
     }
 
     public handleToggle(toggledItem: AccordionItemController): void {
@@ -54,11 +50,6 @@ class LycoAccordionController {
         }
     }
 
-    public destroy(): void {
-        this.items.forEach(item => item.destroy());
-        this.wrapper.parentNode?.replaceChild(this.customElement, this.wrapper);
-        delete this.customElement.dataset.lycoInitialized;
-    }
 }
 
 class AccordionItemController {
@@ -70,10 +61,13 @@ class AccordionItemController {
     private open = false;
 
     private readonly _onClick: () => void;
+    private readonly restore: () => void;
 
     constructor(customItem: HTMLDivElement, parent: LycoAccordionController, index: number) {
         this.customItem = customItem;
         this.parent = parent;
+        const document = customItem.ownerDocument;
+        this.restore = preserveDomAttributes(customItem, ['class']);
 
         const title = customItem.getAttribute('data-title') || 'Item';
         const initiallyOpen = customItem.getAttribute('data-open') === 'true';
@@ -84,8 +78,8 @@ class AccordionItemController {
         const headerId = `${baseId}-header`;
         const collapseId = `${baseId}-collapse`;
 
-        this.element = document.createElement('div');
-        this.element.className = 'accordion-item';
+        this.element = customItem;
+        this.element.classList.add('accordion-item');
         if (disabled) this.element.classList.add('is-disabled');
 
         const header = document.createElement('h2');
@@ -145,10 +139,6 @@ class AccordionItemController {
         }
     }
 
-    public getElement(): HTMLDivElement {
-        return this.element;
-    }
-
     public isOpen(): boolean {
         return this.open;
     }
@@ -183,7 +173,8 @@ class AccordionItemController {
 
     public destroy(): void {
         this.button.removeEventListener('click', this._onClick);
-        this.contentNodes.forEach(node => this.customItem.appendChild(node));
+        this.customItem.replaceChildren(...this.contentNodes);
+        this.restore();
     }
 }
 

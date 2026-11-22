@@ -4,9 +4,9 @@ export const description = <p>To use the global Context Menu system, you must wr
 export const order = 1;
 
 export const vanillaHtml = `
-<div class="interactive-zone" data-lyco-context-menu="#context-menu-provider-example">Right click me</div>
+<button type="button" class="btn" data-lyco-toggle="context-menu" data-lyco-target="#context-menu-provider-example">Open actions with right-click or Shift+F10</button>
 <ul id="context-menu-provider-example" class="context-menu" role="menu" hidden tabindex="-1">
-  <li class="context-menu-item" role="menuitem">Open</li>
+  <li class="context-menu-item" role="menuitem" data-lyco-command="open">Open</li>
 </ul>
 `;
 

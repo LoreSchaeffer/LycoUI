@@ -20,6 +20,9 @@ describe('ColorPicker public integration', () => {
         expect(basic.default).toBeTypeOf('function');
         expect(predefined.default).toBeTypeOf('function');
         expect(compact.default).toBeTypeOf('function');
+        for (const example of [basic, predefined, compact]) {
+            expect(Reflect.get(example, 'vanillaHtml')).toContain('data-lyco-colorpicker');
+        }
     });
 });
 
@@ -195,11 +198,11 @@ describe('ColorPicker interactions', () => {
         expect(container.querySelector<HTMLInputElement>('.color-picker-input')!.value).toBe('#112233');
     });
 
-    it('opens the swatch dialog when its displayed color value is clicked', async () => {
+    it('keeps text editing independent of opening the swatches', async () => {
         await act(async () => root.render(<ColorPicker defaultValue="#112233" swatches={['#ABCDEF']}/>));
         const input = container.querySelector<HTMLInputElement>('.color-picker-input')!;
         await act(async () => input.dispatchEvent(new MouseEvent('click', {bubbles: true})));
-        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 
     it('uses the Select chevron SVG in the trigger', async () => {
@@ -225,6 +228,8 @@ describe('ColorPicker interactions', () => {
         const native = container.querySelector<HTMLInputElement>('.color-picker-native-trigger')!;
         expect(native.type).toBe('color');
         expect(native.value).toBe('#112233');
+        expect(native.parentElement?.classList.contains('color-picker-native-slot')).toBe(true);
+        expect(native.parentElement?.querySelector('.color-picker-input')).toBeNull();
         expect(container.querySelector('.color-picker-trigger')).toBeNull();
         expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
@@ -239,10 +244,60 @@ describe('ColorPicker interactions', () => {
 
     it('opens a swatch palette from a keyboard-accessible compact trigger', async () => {
         await act(async () => root.render(<ColorPicker defaultValue="#112233" compact swatches={['#ABCDEF']}/>));
-        const trigger = container.querySelector<HTMLDivElement>('.color-picker')!;
-        expect(trigger.getAttribute('role')).toBe('button');
+        const trigger = container.querySelector<HTMLButtonElement>('button.color-picker-trigger')!;
+        expect(trigger.getAttribute('aria-label')).toBe('Choose color');
         expect(trigger.tabIndex).toBe(0);
-        await act(async () => trigger.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})));
-        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        await act(async () => trigger.click());
+        const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})));
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.activeElement).toBe(trigger);
+    });
+});
+
+describe('Vanilla ColorPicker integration', () => {
+    it('enhances the authored form input and publishes swatch and RGB commits once', async () => {
+        const {initLycoUI, destroyLycoUI} = await import('../../packages/core/src/vanilla');
+        const form = document.createElement('form');
+        form.innerHTML = '<input id="color" name="brand" type="color" value="#112233" data-lyco-colorpicker data-lyco-swatches="#AABBCC,#DDEEFF">';
+        document.body.append(form);
+        try {
+            const source = form.querySelector('input')!;
+            initLycoUI(form);
+            initLycoUI(form);
+            expect(form.querySelectorAll('.color-picker')).toHaveLength(1);
+            const events: string[] = [];
+            for (const name of ['input', 'change']) {
+                form.addEventListener(name, event => {
+                    if (event.target === source) events.push(name + ':' + source.value.toUpperCase());
+                });
+            }
+            form.querySelector<HTMLButtonElement>('.color-picker-trigger')!.click();
+            document.querySelector<HTMLButtonElement>('[data-color="#AABBCC"]')!.click();
+            expect(new FormData(form).get('brand')?.toString().toUpperCase()).toBe('#AABBCC');
+            const editor = form.querySelector<HTMLInputElement>('.color-picker-input')!;
+            editor.value = 'rgb(1, 2, 3)';
+            editor.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+            expect(editor.value).toBe('#010203');
+            expect(events).toEqual(['input:#AABBCC', 'change:#AABBCC', 'input:#010203', 'change:#010203']);
+            form.querySelector<HTMLButtonElement>('.color-picker-trigger')!.click();
+            const native = document.querySelector<HTMLInputElement>('.color-picker-native')!;
+            native.value = '#334455';
+            native.dispatchEvent(new Event('input', {bubbles: true}));
+            expect(new FormData(form).get('brand')).toBe('#334455');
+            expect(events.slice(4)).toEqual(['input:#334455']);
+            native.dispatchEvent(new Event('change', {bubbles: true}));
+            expect(events.slice(4)).toEqual(['input:#334455', 'change:#334455']);
+            form.reset();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            expect(editor.value).toBe('#112233');
+            destroyLycoUI(form);
+            expect(form.firstElementChild).toBe(source);
+            expect(form.querySelector('.color-picker')).toBeNull();
+        } finally {
+            destroyLycoUI(form);
+            form.remove();
+        }
     });
 });

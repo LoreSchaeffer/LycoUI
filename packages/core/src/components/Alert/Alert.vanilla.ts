@@ -1,36 +1,36 @@
-export function initLycoAlerts(): void {
-    const alerts = document.querySelectorAll<HTMLDivElement>('.alert:not([data-lyco-initialized])');
+import {TimedDismiss} from '../../interaction/timed-dismiss';
+import {BaseController} from '../../vanilla/BaseController';
+import {controllerRegistry} from '../../vanilla/controller-registry';
+import {elementsInRoot} from '../../vanilla/scoped-dom';
+
+export function initLycoAlerts(root: ParentNode = document): void {
+    const alerts = elementsInRoot<HTMLDivElement>(root, '.alert');
     alerts.forEach(alert => {
+        if (controllerRegistry.get(alert, 'alert')) return;
         const durationAttr = alert.getAttribute('data-duration');
         const hasCloseBtn = alert.querySelector('.alert-close') !== null;
 
         if (durationAttr || hasCloseBtn) {
-            new LycoAlertController(alert);
+            controllerRegistry.register(alert, 'alert', new LycoAlertController(alert));
             alert.dataset.lycoInitialized = 'true';
         }
     });
 }
 
-class LycoAlertController {
+class LycoAlertController extends BaseController {
     private readonly element: HTMLDivElement;
-    private dismiss?: TimedDismiss;
-    private readonly closeBtn: HTMLButtonElement | null;
-    private readonly _onCloseClick: () => void;
 
     constructor(element: HTMLDivElement) {
+        super();
         this.element = element;
-        this.closeBtn = element.querySelector<HTMLButtonElement>('.alert-close');
-
-        this._onCloseClick = () => this.close();
-
-        if (this.closeBtn) {
-            this.closeBtn.addEventListener('click', this._onCloseClick);
-        }
+        const closeButton = [...element.querySelectorAll<HTMLButtonElement>('.alert-close')]
+            .find(button => button.closest('.alert') === element);
+        if (closeButton) this.listen(closeButton, 'click', () => this.close());
 
         const durationStr = element.getAttribute('data-duration');
         if (durationStr) {
             const duration = parseFloat(durationStr);
-            if (!isNaN(duration) && duration > 0) {
+            if (Number.isFinite(duration) && duration > 0) {
                 this.startTimer(duration);
             }
         }
@@ -39,30 +39,28 @@ class LycoAlertController {
     private startTimer(durationSeconds: number): void {
         let progress = this.element.querySelector<HTMLDivElement>('.alert-progress');
         if (!progress) {
-            progress = document.createElement('div');
+            progress = this.element.ownerDocument.createElement('div');
             progress.className = 'alert-progress';
             progress.style.animationDuration = `${durationSeconds}s`;
             this.element.appendChild(progress);
+            const generated = progress;
+            this.addCleanup(() => generated.remove());
         }
 
-        this.dismiss = new TimedDismiss(durationSeconds * 1000, () => this.close());
-        this.dismiss.start();
-    }
-
-    public destroy(): void {
-        this.dismiss?.destroy();
-        this.dismiss = undefined;
-        if (this.closeBtn) {
-            this.closeBtn.removeEventListener('click', this._onCloseClick);
-        }
-        delete this.element.dataset.lycoInitialized;
+        const view = this.element.ownerDocument.defaultView;
+        const dismiss = new TimedDismiss(durationSeconds * 1000, () => this.close(), view ? {
+            now: () => Date.now(),
+            set: (callback, delay) => view.setTimeout(callback, delay),
+            clear: id => view.clearTimeout(id),
+        } : undefined);
+        this.addCleanup(() => dismiss.destroy());
+        dismiss.start();
     }
 
     public close(): void {
-        this.destroy();
+        controllerRegistry.destroy(this.element);
         this.element.remove();
     }
 }
-import {TimedDismiss} from '../../interaction/timed-dismiss';
 
 

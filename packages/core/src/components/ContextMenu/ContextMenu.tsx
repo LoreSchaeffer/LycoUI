@@ -1,113 +1,59 @@
-import React, {useLayoutEffect, useRef, useState} from 'react';
-import {useKeyboardNav} from '../../hooks/useKeyboardNav';
-import type {ContextMenuItemDef} from './ContextMenuContext';
+import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {focusMenuTrigger, MenuTree} from '../../primitives/Menu/menu-surface';
+import {menuSurfaceEvents, useMenuSurface} from '../../primitives/Menu/useMenuSurface';
+import {ContextMenuAnchorContext, type ContextMenuItemDef, ContextMenuNavigationContext} from './ContextMenuContext';
 import {ContextMenuItem} from './ContextMenuItem';
 import './ContextMenu.scss';
 
-/**
- * Props for the ContextMenu component.
- */
 export interface ContextMenuProps extends React.HTMLAttributes<HTMLUListElement> {
-    /** List of items to display in the menu */
     items: ContextMenuItemDef[];
-    /** X coordinate for the menu's position */
     x: number | string;
-    /** Y coordinate for the menu's position */
     y: number | string;
-    /** Callback fired when the menu should close */
     onClose: () => void;
-    /** True if this is the root context menu, determining boundary checks */
     isRoot?: boolean;
 }
 
-/**
- * ContextMenu component.
- */
 export const ContextMenu = React.forwardRef<HTMLUListElement, ContextMenuProps>(
-    ({items, x, y, onClose, isRoot = false, ...props}, ref) => {
-        const internalRef = useRef<HTMLUListElement>(null);
-        const [position, setPosition] = useState<{ top: number | string, left: number | string, right?: number | string }>({top: y, left: x});
-        const [opacity, setOpacity] = useState(0);
-
-        useLayoutEffect(() => {
-            if (!internalRef.current) return;
-
-            const rect = internalRef.current.getBoundingClientRect();
-
-            if (isRoot) {
-                let newLeft = typeof x === 'number' ? x : 0;
-                let newTop = typeof y === 'number' ? y : 0;
-
-                if (newLeft + rect.width > window.innerWidth) {
-                    newLeft = newLeft - rect.width;
-                }
-
-                if (newTop + rect.height > window.innerHeight) {
-                    newTop = newTop - rect.height;
-                }
-
-                setPosition({top: Math.max(8, newTop), left: Math.max(8, newLeft)});
-            } else {
-                let rightOverflow = rect.right > window.innerWidth;
-                let bottomOverflow = rect.bottom > window.innerHeight;
-
-                const newPos: { top: number | string, left: number | string, right?: number | string } = {top: y, left: x};
-
-                if (rightOverflow) {
-                    newPos.left = 'auto';
-                    newPos.right = '100%';
-                }
-
-                if (bottomOverflow) {
-                    const overflowAmount = rect.bottom - window.innerHeight + 8;
-                    newPos.top = `calc(0px - ${overflowAmount}px)`;
-                }
-
-                setPosition(newPos);
-            }
-
-            setOpacity(1);
-        }, [x, y, isRoot]);
-
-        const setRefs = (node: HTMLUListElement | null) => {
-            internalRef.current = node;
-            if (typeof ref === 'function') ref(node);
-            else if (ref) (ref as React.MutableRefObject<HTMLUListElement | null>).current = node;
+    ({items, x, y, onClose, isRoot = false, className = '', style, onKeyDown, onFocus, onPointerOver, onContextMenu, ...props}, ref) => {
+        const surfaceRef = useRef<HTMLUListElement>(null);
+        const trigger = useContext(ContextMenuAnchorContext);
+        const initialFocus = useRef<HTMLElement | null>(null);
+        const [tree] = useState(() => new MenuTree());
+        const point = useMemo(() => typeof x === 'number' && typeof y === 'number' ? {left: x, top: y, width: 0, height: 0} : null, [x, y]);
+        const anchor = isRoot ? (x || y ? point : trigger ?? point) : null;
+        const close = () => {
+            onClose();
+            const target = trigger ?? initialFocus.current;
+            if (target) focusMenuTrigger(target);
         };
+        const events = menuSurfaceEvents<HTMLUListElement>(tree, close, close);
+        useMenuSurface(tree, surfaceRef, {anchor, directionFrom: trigger, open: true});
+        useEffect(() => tree.dismissOutside(trigger, onClose), [onClose, tree, trigger]);
 
-        const handleKeyDown = useKeyboardNav({
-            horizontal: false,
-            itemSelector: ':scope > [role="menuitem"]:not(.is-disabled)'
-        });
-
-        return (
+        return <ContextMenuNavigationContext.Provider value={tree}>
             <ul
-                ref={setRefs}
-                className="context-menu"
-                role="menu"
-                style={{
-                    ...position,
-                    opacity,
-                    position: isRoot ? 'fixed' : 'absolute'
-                }}
-                onContextMenu={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }}
-                onKeyDown={(e) => {
-                    handleKeyDown(e);
-                    props.onKeyDown?.(e);
-                }}
                 {...props}
+                ref={node => {
+                    if (node && !surfaceRef.current && !initialFocus.current) initialFocus.current = node.ownerDocument.activeElement as HTMLElement;
+                    surfaceRef.current = node;
+                    if (typeof ref === 'function') ref(node);
+                    else if (ref) ref.current = node;
+                }}
+                className={`context-menu ${className}`}
+                role="menu"
+                tabIndex={-1}
+                style={{top: y, left: x, position: isRoot ? 'fixed' : 'absolute', ...style}}
+                onContextMenu={event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onContextMenu?.(event);
+                }}
+                onKeyDown={event => { onKeyDown?.(event); events.onKeyDown?.(event); }}
+                onFocus={event => { onFocus?.(event); events.onFocus?.(event); }}
+                onPointerOver={event => { onPointerOver?.(event); events.onPointerOver?.(event); }}
             >
-                {items.map((item, idx) => (
-                    <ContextMenuItem
-                        key={item.id || idx}
-                        item={item}
-                        onClose={onClose}
-                    />
-                ))}
+                {items.map((item, index) => <ContextMenuItem key={item.id || index} item={item} onClose={close}/>)}
             </ul>
-        );
+        </ContextMenuNavigationContext.Provider>;
     });
 ContextMenu.displayName = 'ContextMenu';

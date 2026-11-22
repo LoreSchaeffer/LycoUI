@@ -6,10 +6,10 @@ export const description = <p>Using <code>centerMode</code> combined with <code>
 export const order = 2;
 
 export const vanillaHtml = `
-<div class="carousel carousel-center-mode" style="--carousel-gap: var(--spacing-6); --carousel-slide-width: 70%;">
+<div class="carousel carousel-center-mode" data-lyco-carousel data-infinite="true" data-show-dots="false"
+     aria-label="Featured cards" style="--carousel-gap: var(--spacing-6); --carousel-slide-width: 70%;">
   <div class="carousel-track">
-    <!-- Note: In a vanilla environment with infinite mode, DOM nodes must be duplicated at boundaries -->
-    <div class="carousel-slide is-active">
+    <div class="carousel-slide">
       <div class="card card-elevated">
         <h3>Feature A</h3>
         <p>Description of feature A.</p>

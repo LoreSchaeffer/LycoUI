@@ -3,6 +3,7 @@ import type {ChangeEvent, DragEvent, InputHTMLAttributes, KeyboardEvent} from 'r
 import React, {forwardRef, useCallback, useRef, useState} from 'react';
 import clsx from 'clsx';
 import type {FullVariant} from '../../types/types';
+import {dispatchDropChange, isDropChange, selectDroppedFiles, selectPickedFiles, type FileUploadSource} from './file-selection';
 
 /**
  * Props for the FileUpload component.
@@ -11,7 +12,7 @@ export interface FileUploadProps extends Omit<InputHTMLAttributes<HTMLInputEleme
     /** The semantic color variant of the dropzone. */
     variant?: FullVariant;
     /** Callback fired when files are dropped or selected. */
-    onDropFiles?: (files: File[]) => void;
+    onDropFiles?: (files: File[], source: FileUploadSource) => void;
     /** Callback fired when the drag state changes. */
     onDragStateChange?: (isDragActive: boolean) => void;
     /** Children to render inside the dropzone container. */
@@ -49,79 +50,65 @@ export const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(
         const handleDragEnter = useCallback((e: DragEvent<HTMLLabelElement>) => {
             e.preventDefault();
             e.stopPropagation();
-            if (disabled) return;
+            if (innerRef.current?.matches(':disabled')) return;
             setIsDragActive(true);
             onDragStateChange?.(true);
-        }, [disabled, onDragStateChange]);
+        }, [onDragStateChange]);
 
         const handleDragLeave = useCallback((e: DragEvent<HTMLLabelElement>) => {
             e.preventDefault();
             e.stopPropagation();
-            if (disabled) return;
+            if (innerRef.current?.matches(':disabled')) return;
             // Prevent flickering when dragging over child elements
             if (e.currentTarget.contains(e.relatedTarget as Node)) {
                 return;
             }
             setIsDragActive(false);
             onDragStateChange?.(false);
-        }, [disabled, onDragStateChange]);
+        }, [onDragStateChange]);
 
         const handleDragOver = useCallback((e: DragEvent<HTMLLabelElement>) => {
             e.preventDefault();
             e.stopPropagation();
-            if (disabled) return;
+            if (innerRef.current?.matches(':disabled')) return;
             if (!isDragActive) {
                 setIsDragActive(true);
                 onDragStateChange?.(true);
             }
-        }, [disabled, isDragActive, onDragStateChange]);
+        }, [isDragActive, onDragStateChange]);
 
         const handleDrop = useCallback((e: DragEvent<HTMLLabelElement>) => {
             e.preventDefault();
             e.stopPropagation();
-            if (disabled) return;
+            const input = innerRef.current;
+            if (!input || input.matches(':disabled')) return;
             setIsDragActive(false);
             onDragStateChange?.(false);
 
-            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                const filesArray = Array.from(e.dataTransfer.files);
-
-                // If not multiple, only take the first file
-                const selectedFiles = multiple ? filesArray : [filesArray[0]];
-
-                onDropFiles?.(selectedFiles);
-
-                // Sync to native input if needed
-                if (innerRef.current) {
-                    // Updating file input programmatically is restricted for security,
-                    // but we can dispatch the files using DataTransfer if supported.
-                    try {
-                        const dataTransfer = new DataTransfer();
-                        selectedFiles.forEach(file => dataTransfer.items.add(file));
-                        innerRef.current.files = dataTransfer.files;
-                        innerRef.current.dispatchEvent(new Event('change', {bubbles: true}));
-                    } catch {
-                        // Ignore, fallback for browsers that don't support DataTransfer
-                    }
-                }
-            }
-        }, [disabled, multiple, onDropFiles, onDragStateChange]);
+            if (!e.dataTransfer?.files) return;
+            const {files, source, inputSynced} = selectDroppedFiles(input, e.dataTransfer.files);
+            if (files.length === 0) return;
+            onDropFiles?.(files, source);
+            if (inputSynced) dispatchDropChange(input);
+        }, [onDropFiles, onDragStateChange]);
 
         const handleChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-            if (e.target.files && e.target.files.length > 0) {
-                const filesArray = Array.from(e.target.files);
-                onDropFiles?.(filesArray);
+            if (e.currentTarget.matches(':disabled')) return;
+            if (!isDropChange(e.nativeEvent)) {
+                const {files, source} = selectPickedFiles(e.currentTarget);
+                if (files.length > 0) onDropFiles?.(files, source);
             }
             onChange?.(e);
         }, [onChange, onDropFiles]);
 
         const handleKeyDown = useCallback((e: KeyboardEvent<HTMLLabelElement>) => {
-            if (disabled) return;
+            const input = innerRef.current;
+            if (!input || input.matches(':disabled')) return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                innerRef.current?.click();
+                input.click();
             }
-        }, [disabled]);
+        }, []);
 
         return (
             <label

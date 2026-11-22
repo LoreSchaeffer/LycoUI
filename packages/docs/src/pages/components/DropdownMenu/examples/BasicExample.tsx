@@ -6,16 +6,15 @@ export const description = "A simple dropdown menu demonstrating standard intera
 export const order = 1;
 
 export const vanillaHtml = `
-<div class="dropdown-menu" id="dropdown-basic">
-  <!-- Here the trigger is any custom element (like our Button) -->
-  <button class="btn btn-primary btn-md" aria-haspopup="menu" aria-expanded="false" aria-controls="dropdown-basic-menu" onclick="this.classList.toggle('is-open'); this.nextElementSibling.hidden = !this.nextElementSibling.hidden">
+<div class="dropdown">
+  <button type="button" class="btn btn-primary" data-lyco-toggle="dropdown" data-lyco-target="#dropdown-basic-menu">
     Options
   </button>
   <div class="dropdown-menu" id="dropdown-basic-menu" role="menu" hidden>
-    <div class="dropdown-item" role="menuitem" tabindex="0">Profile</div>
-    <div class="dropdown-item" role="menuitem" tabindex="0">Settings</div>
+    <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="profile">Profile</button>
+    <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="settings">Settings</button>
     <div class="dropdown-divider" role="separator"></div>
-    <div class="dropdown-item" role="menuitem" tabindex="0">Logout</div>
+    <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="logout">Logout</button>
   </div>
 </div>
 `;

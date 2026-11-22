@@ -1,7 +1,7 @@
 import {Col, Row, Textarea} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Validation States';
-export const description = 'Textareas with valid and invalid states, displaying appropriate messages.';
+export const description = <p>Use <code>data-validation="valid"</code> or <code>"invalid"</code> to set the state in HTML. Use <code>"auto"</code> to validate native constraints after blur. Omitting the attribute leaves visual validation off. Existing description IDs are retained when a message is added.</p>;
 export const order = 2;
 
 export default function ValidationExample() {
@@ -28,22 +28,11 @@ export default function ValidationExample() {
 
 export const vanillaHtml = `
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea is-valid is-filled">
-      <textarea id="valid-input" class="textarea-field" aria-describedby="valid-msg">This is a valid message.</textarea>
-      <label class="textarea-label" for="valid-input">Valid Input</label>
-    </div>
-    <div id="valid-msg" class="textarea-message textarea-message-valid" role="status">Looks good!</div>
-  </div>
+  <textarea class="textarea-custom" data-label="User Biography" data-validation="valid" data-validation-message="Looks good!">I am a software engineer.</textarea>
 </div>
 
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea is-invalid">
-      <textarea id="invalid-input" class="textarea-field" aria-invalid="true" aria-describedby="invalid-msg"></textarea>
-      <label class="textarea-label" for="invalid-input">Invalid Input</label>
-    </div>
-    <div id="invalid-msg" class="textarea-message textarea-message-invalid" role="alert">This field is required.</div>
-  </div>
+  <p id="cover-letter-hint">Tell us why you are applying.</p>
+  <textarea class="textarea-custom" data-label="Cover Letter" data-validation="invalid" data-validation-message="This field is required." aria-describedby="cover-letter-hint" required></textarea>
 </div>
 `;

@@ -42,8 +42,8 @@ export const selectPropsData: PropDefinition[] = [
     },
     {
         name: 'validate',
-        type: '(value: string | number) => string | null',
-        description: 'Validates the selected value.'
+        type: '(value: string) => string | null',
+        description: 'Validates a custom value. Return an error message or null to accept it.'
     },
     {
         name: 'icon',
@@ -102,7 +102,20 @@ export const selectOptionPropsData: PropDefinition[] = [
     }
 ];
 
+const selectVanillaAttributes: PropDefinition[] = [
+    {name: 'data-searchable', type: '"true"', description: 'Enables filtering on the native select enhancement.'},
+    {name: 'data-allow-custom', type: '"true"', description: 'Allows entered values when search is enabled.'},
+    {name: 'data-placeholder', type: 'string', description: 'Placeholder text on the enhanced control.'},
+    {name: 'data-validate-pattern', type: 'string', description: 'Regular expression that must match the entire custom value.'},
+    {name: 'data-validate-message', type: 'string', description: 'Error reported when the pattern does not match.'},
+    {name: 'data-validation-fn', type: 'string', description: 'Name of an optional custom validator registered in window.lycoValidators.'},
+    {name: 'data-icon', type: 'SVG markup', description: 'Leading icon on the select, or option icon when applied to an option.'},
+    {name: 'data-variant', type: 'FullVariant', description: 'Semantic color on the select or on an individual option.'},
+    {name: 'data-spacer', type: 'boolean attribute', description: 'Renders an option as a divider. Set disabled on the option for the native fallback.'},
+];
+
 export const apiConfig = [
     {name: 'selectPropsData', data: selectPropsData},
-    {name: 'selectOptionPropsData', data: selectOptionPropsData}
+    {name: 'selectOptionPropsData', data: selectOptionPropsData},
+    {name: 'Vanilla attributes', data: selectVanillaAttributes}
 ];

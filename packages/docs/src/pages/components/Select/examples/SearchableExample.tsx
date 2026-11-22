@@ -2,31 +2,24 @@ import {useState} from 'react';
 import {Select} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Searchable Select';
-export const description = 'A select component that allows filtering options. The native Vanilla equivalent uses `<input list="...">` and `<datalist>`.';
+export const description = <p>Filter the options by typing. In Vanilla, add <code>data-searchable="true"</code> to the native select.</p>;
 export const order = 4;
 
 export const vanillaHtml = `
-<div class="select select-md">
-    <div class="select-trigger" tabindex="-1" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="datalist-example">
-        <div class="select-content">
-            <input type="text" class="select-input" placeholder="Search countries..." list="country-options" role="textbox" />
-        </div>
-        <button type="button" class="select-chevron-btn" tabindex="-1" aria-label="Toggle dropdown">
-            <svg class="select-chevron" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-        </button>
-    </div>
-</div>
-<datalist id="country-options">
-    <option value="United States">United States</option>
-    <option value="Canada">Canada</option>
-    <option value="United Kingdom">United Kingdom</option>
-    <option value="Australia">Australia</option>
-    <option value="Germany">Germany</option>
-    <option value="France">France</option>
-</datalist>
-<p class="text-sm text-secondary mt-2">Note: For a fully styled Vanilla experience matching the React component, use the <code>data-searchable="true"</code> attribute on a native <code>&lt;select&gt;</code> and let the library initialize it.</p>
+<label for="country">Country</label>
+<select id="country" name="country" class="select-custom" data-searchable="true" data-placeholder="Search countries...">
+    <option value="" disabled selected>Search countries...</option>
+    <option value="US">United States</option>
+    <option value="CA">Canada</option>
+    <option value="UK">United Kingdom</option>
+    <option value="AU">Australia</option>
+    <option value="DE">Germany</option>
+    <option value="FR">France</option>
+    <option value="JP">Japan</option>
+    <option value="BR">Brazil</option>
+    <option value="IN">India</option>
+    <option value="CN">China</option>
+</select>
 `;
 
 export default function SearchableExample() {
@@ -48,6 +41,7 @@ export default function SearchableExample() {
     return (
         <div style={{maxWidth: '300px'}}>
             <Select
+                aria-label="Country"
                 searchable
                 options={options}
                 value={value}

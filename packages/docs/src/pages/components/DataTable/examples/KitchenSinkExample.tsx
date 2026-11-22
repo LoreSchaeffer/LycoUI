@@ -7,7 +7,16 @@ export const description = <p>A comprehensive example demonstrating sorting, pag
 export const order = 1;
 
 export const vanillaHtml = `
-<!-- Not available for this complex React component demonstration -->
+<table class="table" data-lyco-datatable data-selectable="true" data-page-size="2"
+    data-page-size-options="2,4" data-search-placeholder="Search transactions...">
+  <caption>Transactions</caption>
+  <thead><tr><th data-column="date">Date</th><th data-column="description">Description</th><th data-column="amount" data-sort-type="number">Amount</th><th data-column="status">Status</th></tr></thead>
+  <tbody>
+    <tr><td>2026-02-04</td><td>Office supplies</td><td data-value="29">$29.00</td><td>Completed</td></tr>
+    <tr><td>2026-02-06</td><td>Software subscription</td><td data-value="19">$19.00</td><td>Pending</td></tr>
+    <tr><td>2026-02-09</td><td>Cloud hosting</td><td data-value="85">$85.00</td><td>Failed</td></tr>
+  </tbody>
+</table>
 `;
 
 interface Transaction {

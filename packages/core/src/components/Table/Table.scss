@@ -1,12 +1,19 @@
+@use "../../styles/tokens/color-variants" as variants;
+
 .table {
   --table-bg: transparent;
   --table-color: var(--color-text-primary);
   --table-border-color: var(--color-border-subtle);
-  --table-stripe-bg: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
+  --table-stripe-bg: var(--surface-elevated);
   --table-hover-bg: var(--surface-elevated);
-  --table-active-bg: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  --table-active-bg: var(--surface-floating);
   --table-padding-y: var(--spacing-3);
   --table-padding-x: var(--spacing-4);
+
+  @supports (background-color: color-mix(in srgb, black, white)) {
+    --table-stripe-bg: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
+    --table-active-bg: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  }
 
   width: 100%;
   margin: 0;
@@ -91,20 +98,29 @@
     }
   }
 
-  // ==========================================================================
-  // UNIFIED VARIANT (applied at table, row, or cell level)
-  // ==========================================================================
-  &-variant {
+  > tbody > tr:last-child > * {
+    border-bottom: none;
+  }
+}
+
+@include variants.modifiers('table', '--table-color-base', $dim: '--table-variant-dim');
+
+// Contextual colors can be applied at table, row or cell level.
+.table-variant,
+#{variants.selectors('table')} {
+  --table-bg: var(--table-variant-dim, var(--color-primary-dim, var(--surface-elevated)));
+  --table-color: var(--color-text-primary);
+  --table-border-color: var(--color-border-base);
+  --table-stripe-bg: var(--table-variant-dim, var(--color-primary-dim, var(--surface-elevated)));
+  --table-hover-bg: var(--table-variant-dim, var(--color-primary-dim, var(--surface-elevated)));
+
+  @supports (background-color: color-mix(in srgb, black, white)) {
     --table-bg: color-mix(in srgb, var(--table-color-base, var(--color-primary)) 10%, transparent);
-    --table-color: var(--color-text-primary);
     --table-border-color: color-mix(in srgb, var(--table-color-base, var(--color-primary)) 30%, transparent);
     --table-stripe-bg: color-mix(in srgb, var(--table-color-base, var(--color-primary)) 15%, transparent);
     --table-hover-bg: color-mix(in srgb, var(--table-color-base, var(--color-primary)) 20%, transparent);
   }
 
-  > tbody > tr:last-child > * {
-    border-bottom: none;
-  }
 }
 
 .table-wrapper {

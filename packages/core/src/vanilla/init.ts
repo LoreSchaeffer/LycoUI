@@ -1,6 +1,10 @@
 import {initLycoAccordions} from '../components/Accordion/Accordion.vanilla';
 import {initLycoAlerts} from '../components/Alert/Alert.vanilla';
 import {initLycoCodes} from '../components/Code/Code.vanilla';
+import {initLycoColorPickers} from '../components/ColorPicker/ColorPicker.vanilla';
+import {initLycoCheckboxes} from '../components/Checkbox/Checkbox.vanilla';
+import {initLycoContextMenus} from '../components/ContextMenu/ContextMenu.vanilla';
+import {initLycoDropdownMenus} from '../components/DropdownMenu/DropdownMenu.vanilla';
 import {initLycoFileUploads} from '../components/FileUpload/FileUpload.vanilla';
 import {initLycoImageViewers} from '../components/ImageViewer/ImageViewer.vanilla';
 import {initLycoInputs} from '../components/Input/Input.vanilla';
@@ -18,28 +22,34 @@ import {initLycoTimePickers} from '../components/DatePicker/TimePicker.vanilla';
 import {initLycoDateTimePickers} from '../components/DatePicker/DateTimePicker.vanilla';
 import {initLycoDataTables} from '../components/DataTable/DataTable.vanilla';
 import {initLycoCarousels} from '../components/Carousel/Carousel.vanilla';
+import {initLycoTreeViews} from '../components/TreeView/TreeView.vanilla';
 import {controllerRegistry} from './controller-registry';
 
 export function initLycoUI(root: ParentNode = document): void {
   initLycoSelects(root);
-  initLycoRanges();
+  initLycoRanges(root);
   initLycoInputs(root);
-  initLycoAccordions();
-  initLycoAlerts();
-  initLycoCodes();
+  initLycoAccordions(root);
+  initLycoAlerts(root);
+  initLycoCodes(root);
   initLycoModals(root);
-  initLycoNavbars();
-  initLycoSidebars();
-  initLycoPagination();
-  initTabs();
+  initLycoNavbars(root);
+  initLycoSidebars(root);
+  initLycoContextMenus(root);
+  initLycoDropdownMenus(root);
+  initLycoPagination(root);
+  initTabs(root);
   initTooltips(root);
   initLycoTextareas(root);
   initLycoDatePickers(root);
   initLycoTimePickers(root);
   initLycoDateTimePickers(root);
+  initLycoColorPickers(root);
+  initLycoCheckboxes(root);
   initLycoDataTables(root);
   initLycoCarousels(root);
-  initLycoFileUploads();
+  initLycoTreeViews(root);
+  initLycoFileUploads(root);
   initLycoImageViewers(root);
 }
 

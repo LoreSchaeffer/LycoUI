@@ -4,12 +4,32 @@ export class CollapseController extends BaseController {
   private openState: boolean;
   private readonly trigger: HTMLElement;
   private readonly panel: HTMLElement;
+  private readonly isExpanded: () => boolean;
 
-  public constructor(trigger: HTMLElement, panel: HTMLElement, open = false) {
+  public constructor(
+    trigger: HTMLElement,
+    panel: HTMLElement,
+    open = false,
+    isExpanded: () => boolean = () => false,
+  ) {
     super();
     this.trigger = trigger;
     this.panel = panel;
+    this.isExpanded = isExpanded;
     this.openState = open;
+    const authoredOpen = panel.classList.contains('is-open');
+    const authoredAttributes = [
+      [trigger, 'aria-expanded', trigger.getAttribute('aria-expanded')],
+      [panel, 'hidden', panel.getAttribute('hidden')],
+      [panel, 'inert', panel.getAttribute('inert')],
+    ] as const;
+    this.addCleanup(() => {
+      panel.classList.toggle('is-open', authoredOpen);
+      for (const [element, name, value] of authoredAttributes) {
+        if (value === null) element.removeAttribute(name);
+        else element.setAttribute(name, value);
+      }
+    });
     this.listen(trigger, 'click', () => this.toggle());
     this.sync();
   }
@@ -18,10 +38,11 @@ export class CollapseController extends BaseController {
   public open(): void { this.openState = true; this.sync(); }
   public close(): void { this.openState = false; this.sync(); }
 
-  private sync(): void {
-    this.trigger.setAttribute('aria-expanded', String(this.openState));
-    this.panel.hidden = !this.openState;
-    if (this.openState) this.panel.removeAttribute('inert');
-    else this.panel.setAttribute('inert', '');
+  public sync(): void {
+    const expanded = this.openState || this.isExpanded();
+    this.trigger.setAttribute('aria-expanded', String(expanded));
+    this.panel.classList.toggle('is-open', expanded);
+    this.panel.hidden = !expanded;
+    this.panel.toggleAttribute('inert', !expanded);
   }
 }

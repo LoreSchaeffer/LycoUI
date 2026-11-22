@@ -1,4 +1,5 @@
 import React, {createContext, useContext} from 'react';
+import type {MenuTree} from '../../primitives/Menu/menu-surface';
 
 /**
  * ContextMenuItemDef.
@@ -28,7 +29,7 @@ export interface ContextMenuState {
  * ContextMenuContextValue.
  */
 export interface ContextMenuContextValue {
-    showContextMenu: (e: React.MouseEvent, items: ContextMenuItemDef[]) => void;
+    showContextMenu(e: React.MouseEvent | React.KeyboardEvent, items: ContextMenuItemDef[]): void;
     hideContextMenu: () => void;
 }
 
@@ -37,6 +38,9 @@ export interface ContextMenuContextValue {
  */
 export const ContextMenuContext = createContext<ContextMenuContextValue | undefined>(undefined);
 ContextMenuContext.displayName = 'ContextMenuContext';
+
+export const ContextMenuNavigationContext = createContext<MenuTree | undefined>(undefined);
+export const ContextMenuAnchorContext = createContext<HTMLElement | null>(null);
 
 export const useContextMenu = () => {
     const context = useContext(ContextMenuContext);

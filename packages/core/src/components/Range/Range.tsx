@@ -1,7 +1,8 @@
 import './Range.scss';
-import React, {forwardRef, useCallback, useEffect, useState} from 'react';
+import React, {forwardRef, useCallback, useLayoutEffect, useState} from 'react';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from '../../types/types';
+import {getRangeState, listenForRangeReset} from './range-value';
 
 /**
  * Props for the Range component.
@@ -49,14 +50,13 @@ export const Range = forwardRef<HTMLInputElement, RangeProps>(
             coloredThumb,
             disabled,
             style,
+            form,
             ...props
         },
         ref
     ) => {
         const internalRef = React.useRef<HTMLInputElement>(null);
-        const [currentValue, setCurrentValue] = useState<number>(
-            value !== undefined ? Number(value) : defaultValue !== undefined ? Number(defaultValue) : Number(min)
-        );
+        const [nativeValue, setNativeValue] = useState(() => getRangeState(min, max, String(value ?? defaultValue ?? '')).value);
         const [isHovered, setIsHovered] = useState(false);
 
         const setRefs = useCallback((node: HTMLInputElement | null) => {
@@ -65,23 +65,25 @@ export const Range = forwardRef<HTMLInputElement, RangeProps>(
             else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
         }, [ref]);
 
-        useEffect(() => {
-            if (value !== undefined) {
-                setCurrentValue(Number(value));
-            }
-        }, [value]);
+        useLayoutEffect(() => {
+            const input = internalRef.current;
+            if (input) setNativeValue(input.valueAsNumber);
+        }, [min, max, step, value, defaultValue]);
+
+        useLayoutEffect(() => {
+            const input = internalRef.current;
+            if (input) return listenForRangeReset(input, () => setNativeValue(input.valueAsNumber));
+        }, [form]);
 
         const handleInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
             if (value === undefined) {
-                setCurrentValue(Number(e.target.value));
+                setNativeValue(e.currentTarget.valueAsNumber);
             }
             onInput?.(e as unknown as React.InputEvent<HTMLInputElement>);
             onChange?.(e);
         }, [value, onInput, onChange]);
 
-        const numericMin = Number(min);
-        const numericMax = Number(max);
-        const percent = Math.max(0, Math.min(100, ((currentValue - numericMin) / (numericMax - numericMin)) * 100));
+        const {min: numericMin, max: numericMax, value: currentValue, percent} = getRangeState(min, max, nativeValue);
 
         const handlePointerMove = useCallback((e: React.PointerEvent<HTMLInputElement>) => {
             if (tooltipTrigger !== 'hover' || !internalRef.current) return;
@@ -131,6 +133,7 @@ export const Range = forwardRef<HTMLInputElement, RangeProps>(
                     step={step}
                     value={value}
                     defaultValue={defaultValue}
+                    form={form}
                     disabled={disabled}
                     onChange={handleInput}
                     onPointerMove={handlePointerMove}

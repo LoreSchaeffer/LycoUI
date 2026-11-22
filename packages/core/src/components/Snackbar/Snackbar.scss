@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 .snackbar-stack {
   position: fixed;
   bottom: var(--spacing-6);
@@ -14,7 +15,7 @@
 .snackbar {
   // Consume the injected variable with fallback
   --snackbar-border: var(--snackbar-color-base, var(--neutral-900));
-  --snackbar-bg: color-mix(in srgb, var(--snackbar-border) 8%, var(--surface-floating, var(--color-bg-surface)));
+  @include compatibility.color-mix(--snackbar-bg, var(--color-surface-elevated, #10151f), color-mix(in srgb, var(--snackbar-border) 8%, var(--surface-floating, var(--color-bg-surface))));
   --snackbar-text: var(--color-text-primary);
   --snackbar-radius: var(--radius-md);
 
@@ -101,7 +102,7 @@
 
   &:hover {
     opacity: 1;
-    background-color: color-mix(in srgb, currentColor 10%, transparent);
+    @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, currentColor 10%, transparent));
   }
 
   &:focus-visible {

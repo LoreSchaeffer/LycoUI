@@ -8,14 +8,18 @@ const SearchIcon = (
 );
 
 export const title = 'Loading State';
-export const description = <p>When <code>loading</code> is true, a spinner replaces the icon. If no icon is provided, the spinner appears on the right. The input is also disabled during loading.</p>;
+export const description = <p>Use <code>loading</code> in React or <code>data-loading="true"</code> in HTML. The spinner appears at the end by default. Loading disables editing and excludes this field from form submission while preserving its value. Set <code>data-loading="false"</code> or remove the attribute to end the loading state.</p>;
 export const order = 7;
 
 export const vanillaHtml = `
-<!-- Loading state is not supported in vanilla mode (no JS interactivity for spinner). -->
-<!-- Use the React component for loading state. -->
 <div class="mb-4">
-  <input type="text" class="input-custom" placeholder="Searching..." disabled />
+  <input class="input-custom" type="text" data-label="Search" data-loading="true" data-spinner-placement="start">
+</div>
+<div class="mb-4">
+  <input class="input-custom" type="text" data-label="Request" data-loading="true">
+</div>
+<div class="mb-4">
+  <input class="input-custom" type="text" data-label="Search" data-loading="true" data-spinner-type="growing" data-variant="success">
 </div>
 `;
 

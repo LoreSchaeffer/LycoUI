@@ -1,5 +1,6 @@
-import {forwardRef, type KeyboardEvent, memo, useCallback, useEffect, useRef} from 'react';
+import {forwardRef, type KeyboardEvent, memo, useCallback, useEffect, useId, useRef} from 'react';
 import clsx from 'clsx';
+import {nextTimeOptionIndex, timeHours12, timeHours24, timeMinutes, timePeriods} from './time-model';
 
 /** Internal props for the TimeInput sub-component. Not exported publicly. */
 /**
@@ -18,11 +19,6 @@ export interface TimeInputProps {
     use12Hour?: boolean;
 }
 
-const HOURS_24 = Array.from({length: 24}, (_, i) => i);
-const HOURS_12 = Array.from({length: 12}, (_, i) => (i === 0 ? 12 : i)); // 12, 1, 2...11
-const MINUTES = Array.from({length: 60}, (_, i) => i);
-const AMPM = ['AM', 'PM'] as const;
-
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
 /**
@@ -37,11 +33,12 @@ const TimeInput = memo(forwardRef<HTMLDivElement, TimeInputProps>(function TimeI
     const hoursRef = useRef<HTMLDivElement>(null);
     const minutesRef = useRef<HTMLDivElement>(null);
     const ampmRef = useRef<HTMLDivElement>(null);
+    const optionId = useId();
 
     const isPM = hours >= 12;
     const currentAmPm = isPM ? 'PM' : 'AM';
     const displayHour = use12Hour ? (hours % 12 || 12) : hours;
-    const hourOptions = use12Hour ? HOURS_12 : HOURS_24;
+    const hourOptions = use12Hour ? timeHours12 : timeHours24;
 
     // Scroll selected item into center of the column
     const scrollToSelected = useCallback((colRef: React.RefObject<HTMLDivElement | null>, selector: string) => {
@@ -89,38 +86,28 @@ const TimeInput = memo(forwardRef<HTMLDivElement, TimeInputProps>(function TimeI
         onChange(newHours, minutes);
     }, [currentAmPm, hours, minutes, onChange]);
 
-    const handleHourKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            let nextH = use12Hour ? displayHour - 1 : hours - 1;
-            if (use12Hour && nextH === 0) nextH = 12;
-            if (!use12Hour && nextH < 0) nextH = 23;
-            handleHourClick(nextH);
-        } else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            let nextH = use12Hour ? displayHour + 1 : hours + 1;
-            if (use12Hour && nextH > 12) nextH = 1;
-            if (!use12Hour && nextH > 23) nextH = 0;
-            handleHourClick(nextH);
-        }
-    }, [displayHour, hours, handleHourClick, use12Hour]);
+    const handleHourKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        const current = hourOptions.indexOf(displayHour);
+        const next = nextTimeOptionIndex(event.key, current, hourOptions.length);
+        if (next === undefined) return;
+        event.preventDefault();
+        if (next !== current) handleHourClick(hourOptions[next]);
+    };
 
-    const handleMinuteKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            onChange(hours, (minutes - 1 + 60) % 60);
-        } else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            onChange(hours, (minutes + 1) % 60);
-        }
-    }, [hours, minutes, onChange]);
+    const handleMinuteKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        const next = nextTimeOptionIndex(event.key, minutes, timeMinutes.length);
+        if (next === undefined) return;
+        event.preventDefault();
+        if (next !== minutes) handleMinuteClick(next);
+    };
 
-    const handleAmPmKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-            e.preventDefault();
-            handleAmPmClick(currentAmPm === 'AM' ? 'PM' : 'AM');
-        }
-    }, [currentAmPm, handleAmPmClick]);
+    const handleAmPmKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        const current = timePeriods.indexOf(currentAmPm);
+        const next = nextTimeOptionIndex(event.key, current, timePeriods.length);
+        if (next === undefined) return;
+        event.preventDefault();
+        if (next !== current) handleAmPmClick(timePeriods[next]);
+    };
 
     return (
         <div className="datepicker-time" ref={ref}>
@@ -132,12 +119,14 @@ const TimeInput = memo(forwardRef<HTMLDivElement, TimeInputProps>(function TimeI
                     className="datepicker-time-col"
                     role="listbox"
                     aria-label="Hours"
+                    aria-activedescendant={`${optionId}-hours-${displayHour}`}
                     tabIndex={0}
                     onKeyDown={handleHourKeyDown}
                 >
                     {hourOptions.map(h => (
                         <div
                             key={h}
+                            id={`${optionId}-hours-${h}`}
                             className={clsx('datepicker-time-item', h === displayHour && 'is-selected')}
                             role="option"
                             aria-selected={h === displayHour}
@@ -156,12 +145,14 @@ const TimeInput = memo(forwardRef<HTMLDivElement, TimeInputProps>(function TimeI
                     className="datepicker-time-col"
                     role="listbox"
                     aria-label="Minutes"
+                    aria-activedescendant={`${optionId}-minutes-${minutes}`}
                     tabIndex={0}
                     onKeyDown={handleMinuteKeyDown}
                 >
-                    {MINUTES.map(m => (
+                    {timeMinutes.map(m => (
                         <div
                             key={m}
+                            id={`${optionId}-minutes-${m}`}
                             className={clsx('datepicker-time-item', m === minutes && 'is-selected')}
                             role="option"
                             aria-selected={m === minutes}
@@ -179,13 +170,15 @@ const TimeInput = memo(forwardRef<HTMLDivElement, TimeInputProps>(function TimeI
                         className="datepicker-time-col"
                         role="listbox"
                         aria-label="AM/PM"
+                        aria-activedescendant={`${optionId}-period-${currentAmPm}`}
                         tabIndex={0}
                         onKeyDown={handleAmPmKeyDown}
                         style={{flex: 0.8}} // slightly smaller
                     >
-                        {AMPM.map(val => (
+                        {timePeriods.map(val => (
                             <div
                                 key={val}
+                                id={`${optionId}-period-${val}`}
                                 className={clsx('datepicker-time-item', val === currentAmPm && 'is-selected')}
                                 role="option"
                                 aria-selected={val === currentAmPm}

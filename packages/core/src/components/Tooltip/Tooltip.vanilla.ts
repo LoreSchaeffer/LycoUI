@@ -1,3 +1,8 @@
+import {setSafeText} from '../../utils/safe-content';
+import {BaseController} from '../../vanilla/BaseController';
+import {controllerRegistry} from '../../vanilla/controller-registry';
+import {elementsInRoot} from '../../vanilla/scoped-dom';
+
 /**
  * Controller for the Vanilla JS Tooltip component.
  */
@@ -19,10 +24,6 @@ export class TooltipController extends BaseController {
         this.position = this.element.dataset.lycoTooltipPosition || 'top';
         this.describedByBefore = this.element.getAttribute('aria-describedby');
 
-        if (!this.element.id) {
-            this.element.id = `lyco-tooltip-trigger-${Math.random().toString(36).substr(2, 9)}`;
-        }
-
         this.boundShow = this.show.bind(this);
         this.boundHide = this.hide.bind(this);
         this.boundUpdatePosition = this.updatePosition.bind(this);
@@ -43,6 +44,7 @@ export class TooltipController extends BaseController {
         if (this.tooltipEl) return;
         if (!this.content) return;
 
+        const document = this.element.ownerDocument;
         this.tooltipEl = document.createElement('div');
         this.tooltipEl.className = `tooltip-content tooltip-content-${this.position}`;
         this.tooltipEl.setAttribute('role', 'tooltip');
@@ -56,12 +58,14 @@ export class TooltipController extends BaseController {
         document.body.appendChild(this.tooltipEl);
         this.updatePosition();
 
-        window.addEventListener('scroll', this.boundUpdatePosition, true);
-        window.addEventListener('resize', this.boundUpdatePosition);
+        document.defaultView?.addEventListener('scroll', this.boundUpdatePosition, true);
+        document.defaultView?.addEventListener('resize', this.boundUpdatePosition);
     }
 
     private updatePosition() {
         if (!this.tooltipEl) return;
+        const window = this.element.ownerDocument.defaultView;
+        if (!window) return;
 
         const rect = this.element.getBoundingClientRect();
         const tooltipRect = this.tooltipEl.getBoundingClientRect();
@@ -126,8 +130,8 @@ export class TooltipController extends BaseController {
             else this.element.removeAttribute('aria-describedby');
             this.tooltipId = undefined;
         }
-        window.removeEventListener('scroll', this.boundUpdatePosition, true);
-        window.removeEventListener('resize', this.boundUpdatePosition);
+        this.element.ownerDocument.defaultView?.removeEventListener('scroll', this.boundUpdatePosition, true);
+        this.element.ownerDocument.defaultView?.removeEventListener('resize', this.boundUpdatePosition);
     }
 
     public override destroy(): void {
@@ -138,16 +142,13 @@ export class TooltipController extends BaseController {
 }
 
 export const initTooltips = (root: ParentNode = document): void => {
-    const elements = root.querySelectorAll<HTMLElement>('[data-lyco-tooltip]');
+    const elements = elementsInRoot(root, '[data-lyco-tooltip]');
     elements.forEach(element => {
         if (controllerRegistry.get(element, 'tooltip')) return;
         const controller = new TooltipController(element);
         controllerRegistry.register(element, 'tooltip', controller);
     });
 };
-import {setSafeText} from '../../utils/safe-content';
-import {BaseController} from '../../vanilla/BaseController';
-import {controllerRegistry} from '../../vanilla/controller-registry';
 
 
 

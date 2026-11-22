@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 @use "../../styles/tokens/breakpoints" as *;
 
 .sidebar {
@@ -112,7 +113,7 @@
     &.is-active {
       color: var(--color-primary);
       font-weight: var(--font-weight-medium);
-      background-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
+      @include compatibility.color-mix(background-color, var(--color-primary-dim), color-mix(in srgb, var(--color-primary) 10%, transparent));
     }
 
     svg {
@@ -123,7 +124,7 @@
       color: var(--color-danger);
       &:hover, &:focus-visible {
         color: var(--color-danger);
-        background-color: var(--color-danger-subtle, color-mix(in srgb, var(--color-danger) 10%, transparent));
+        @include compatibility.color-mix(background-color, var(--color-danger-subtle, var(--color-danger-dim)), var(--color-danger-subtle, color-mix(in srgb, var(--color-danger) 10%, transparent)));
       }
     }
 
@@ -131,7 +132,7 @@
       color: var(--color-success);
       &:hover, &:focus-visible {
         color: var(--color-success);
-        background-color: var(--color-success-subtle, color-mix(in srgb, var(--color-success) 10%, transparent));
+        @include compatibility.color-mix(background-color, var(--color-success-subtle, var(--color-success-dim)), var(--color-success-subtle, color-mix(in srgb, var(--color-success) 10%, transparent)));
       }
     }
 
@@ -139,7 +140,7 @@
       color: var(--color-warning);
       &:hover, &:focus-visible {
         color: var(--color-warning);
-        background-color: var(--color-warning-subtle, color-mix(in srgb, var(--color-warning) 10%, transparent));
+        @include compatibility.color-mix(background-color, var(--color-warning-subtle, var(--color-warning-dim)), var(--color-warning-subtle, color-mix(in srgb, var(--color-warning) 10%, transparent)));
       }
     }
 
@@ -147,7 +148,7 @@
       color: var(--color-primary);
       &:hover, &:focus-visible {
         color: var(--color-primary);
-        background-color: var(--color-primary-subtle, color-mix(in srgb, var(--color-primary) 10%, transparent));
+        @include compatibility.color-mix(background-color, var(--color-primary-subtle, var(--color-primary-dim)), var(--color-primary-subtle, color-mix(in srgb, var(--color-primary) 10%, transparent)));
       }
     }
 

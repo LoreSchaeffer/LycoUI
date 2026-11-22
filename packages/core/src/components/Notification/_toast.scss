@@ -1,9 +1,10 @@
+@use "../../styles/tokens/compatibility";
 // ==========================================================================
 // NOTIFICATION (Single notification)
 // ==========================================================================
 .notification {
   --notification-color-base: var(--color-border-subtle); // Default subtle color for left border/icon
-  --notification-bg: color-mix(in srgb, var(--notification-color-base) 8%, var(--color-surface-elevated));
+  @include compatibility.color-mix(--notification-bg, var(--color-surface-elevated, #10151f), color-mix(in srgb, var(--notification-color-base) 8%, var(--color-surface-elevated)));
   --notification-text: var(--color-text-primary);
   --notification-border: var(--color-border-subtle);
   --notification-radius: var(--radius-md);
@@ -138,7 +139,7 @@
 .notification-progress-bar {
   width: 100%;
   height: 100%;
-  background-color: color-mix(in srgb, var(--notification-color-base) 60%, transparent);
+  @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, var(--notification-color-base) 60%, transparent));
   transform-origin: left center;
   animation: notification-progress-shrink linear forwards;
   animation-fill-mode: forwards;

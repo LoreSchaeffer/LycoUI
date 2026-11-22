@@ -1,8 +1,12 @@
-export function initLycoRanges() {
-    const nativeRanges = document.querySelectorAll<HTMLInputElement>('input[type="range"].range-custom:not([data-lyco-initialized])');
+import {controllerRegistry} from '../../vanilla/controller-registry';
+import {elementsInRoot, preserveDomAttributes} from '../../vanilla/scoped-dom';
+import {getRangeState, listenForRangeReset} from './range-value';
+
+export function initLycoRanges(root: ParentNode = document): void {
+    const nativeRanges = elementsInRoot<HTMLInputElement>(root, 'input[type="range"].range-custom');
     nativeRanges.forEach(range => {
-        if (!range.dataset.lycoInitialized) {
-            new LycoRangeController(range);
+        if (range.parentNode && !controllerRegistry.get(range, 'range')) {
+            controllerRegistry.register(range, 'range', new LycoRangeController(range));
             range.dataset.lycoInitialized = 'true';
         }
     });
@@ -14,18 +18,23 @@ class LycoRangeController {
     private tooltipValue?: HTMLSpanElement;
 
     private readonly _onInput: () => void;
+    private readonly removeResetListener: () => void;
+    private readonly restoreAttributes: () => void;
 
     constructor(nativeInput: HTMLInputElement) {
         this.nativeInput = nativeInput;
-        this.customContainer = document.createElement('div');
+        this.customContainer = nativeInput.ownerDocument.createElement('div');
+        this.restoreAttributes = preserveDomAttributes(nativeInput, ['class', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow']);
         this._onInput = () => this.sync();
 
         this.buildUI();
         this.bindEvents();
+        this.removeResetListener = listenForRangeReset(nativeInput, this._onInput);
         this.sync();
     }
 
     private buildUI(): void {
+        const document = this.nativeInput.ownerDocument;
         const variant = this.nativeInput.getAttribute('data-variant') || 'primary';
         const size = this.nativeInput.getAttribute('data-size') || 'md';
         const tooltipSize = this.nativeInput.getAttribute('data-tooltip-size') || 'md';
@@ -66,11 +75,7 @@ class LycoRangeController {
     }
 
     private sync(): void {
-        const min = parseFloat(this.nativeInput.min) || 0;
-        const max = parseFloat(this.nativeInput.max) || 100;
-        const value = parseFloat(this.nativeInput.value) || 0;
-
-        const percent = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+        const {min, max, value, percent} = getRangeState(this.nativeInput.min, this.nativeInput.max, this.nativeInput.valueAsNumber);
 
         this.customContainer.style.setProperty('--range-progress', `${percent}%`);
         this.customContainer.style.setProperty('--range-progress-ratio', `${percent / 100}`);
@@ -81,8 +86,9 @@ class LycoRangeController {
         let displayValue: string | number = value;
 
         const formatterName = this.nativeInput.getAttribute('data-tooltip-format');
-        if (formatterName && typeof window.lycoFormatters?.[formatterName] === 'function') {
-            displayValue = window.lycoFormatters[formatterName](Number(value));
+        const formatter = formatterName ? this.nativeInput.ownerDocument.defaultView?.lycoFormatters?.[formatterName] : undefined;
+        if (typeof formatter === 'function') {
+            displayValue = formatter(value);
         }
 
         const displayString = String(displayValue);
@@ -93,9 +99,9 @@ class LycoRangeController {
     }
 
     public destroy(): void {
+        this.removeResetListener();
         this.nativeInput.removeEventListener('input', this._onInput);
-        this.nativeInput.classList.remove('range-input');
-        this.nativeInput.classList.add('range-custom');
+        this.restoreAttributes();
         this.customContainer.parentNode?.insertBefore(this.nativeInput, this.customContainer);
         this.customContainer.remove();
         delete this.nativeInput.dataset.lycoInitialized;

@@ -7,6 +7,11 @@ export const treeViewApi: PropDefinition[] = [
         description: 'The ID of the currently selected item (controlled).'
     },
     {
+        name: 'defaultSelectedId',
+        type: 'string',
+        description: 'The initial selection when the tree manages its own state.'
+    },
+    {
         name: 'onSelect',
         type: '(id: string) => void',
         description: 'Callback fired when an item is selected.'

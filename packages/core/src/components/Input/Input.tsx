@@ -13,6 +13,7 @@ import {FieldMessage} from './FieldMessage';
 import {InputAdornment} from './InputAdornment';
 import {InputStepButtons} from './InputStepButtons';
 import {useInputState} from './useInputState';
+import {fieldDescription} from './InputRenderer';
 export const Input = forwardRef<HTMLInputElement, InputProps>(
     (
         {
@@ -46,6 +47,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             max,
             step,
             required,
+            'aria-describedby': describedBy,
+            'aria-invalid': ariaInvalid,
+            'aria-busy': ariaBusy,
             ...props
         },
         ref
@@ -133,7 +137,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         const showSteps = isNumberType && showStepButtons && !disabled && !loading && !readOnly;
 
         const hasIconStart = Boolean(iconStart) || showSpinnerStart;
-        const hasIconEnd = Boolean(iconEnd) || showSpinnerEnd || (loading && !iconStart && !iconEnd);
+        const hasIconEnd = Boolean(iconEnd) || showSpinnerEnd;
 
         return (
             <div className="input-wrapper" style={style}>
@@ -173,6 +177,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                         type={type}
                         className="input-field"
                         disabled={disabled || loading}
+                        readOnly={readOnly}
                         value={value}
                         defaultValue={defaultValue}
                         onChange={handleChange}
@@ -182,8 +187,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                         max={max}
                         step={step}
                         required={required}
-                        aria-invalid={visualValidation === 'invalid' ? true : undefined}
-                        aria-describedby={displayMessage ? messageId : undefined}
+                        aria-busy={loading ? true : ariaBusy}
+                        aria-invalid={visualValidation === 'invalid' ? true : ariaInvalid}
+                        aria-describedby={fieldDescription(describedBy, displayMessage ? messageId : undefined)}
                         {...props}
                     />
 
@@ -193,7 +199,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                     {/* Icon End */}
                     {(hasIconEnd && !showSteps) && (
                         <InputAdornment position="end" onClick={onIconEndClick && !loading ? handleIconEndClick : undefined}>
-                                {(showSpinnerEnd || (loading && !iconStart && !iconEnd))
+                                {showSpinnerEnd
                                     ? <Spinner size={size} type={spinnerType} className="input-spinner"/>
                                     : iconEnd}
                         </InputAdornment>

@@ -1,6 +1,8 @@
 import {canLoop, nextIndex, toDomIndex, toLogicalIndex} from './carousel-model';
 import {createCarouselControls, renderCarouselState, type CarouselControls} from './CarouselRenderer';
 import {controllerRegistry} from '../../vanilla/controller-registry';
+import {elementsInRoot} from '../../vanilla/scoped-dom';
+import {applyInertFallback} from '../../interaction/inert-fallback';
 
 export class LycoCarouselController {
   private readonly root: HTMLElement;
@@ -9,8 +11,9 @@ export class LycoCarouselController {
   private readonly infinite: boolean;
   private readonly track: HTMLElement;
   private readonly createdTrack: boolean;
-  private readonly resizeObserver: ResizeObserver;
+  private readonly resizeObserver?: ResizeObserver;
   private readonly clones: HTMLElement[] = [];
+  private readonly releaseCloneFallbacks: Array<() => void> = [];
   private readonly originalRootAttributes: Record<string, string | null>;
   private readonly originalSlideState = new Map<HTMLElement, {active: boolean; attributes: Record<string, string | null>}>();
   private animationFrame: number | undefined;
@@ -29,7 +32,7 @@ export class LycoCarouselController {
     if (!root.hasAttribute('aria-label')) root.setAttribute('aria-label', 'Carousel');
     const authoredTrack = root.querySelector<HTMLElement>(':scope > .carousel-track');
     this.createdTrack = !authoredTrack;
-    this.track = authoredTrack ?? document.createElement('div');
+    this.track = authoredTrack ?? root.ownerDocument.createElement('div');
     if (!this.track.parentElement) {
       this.track.className = 'carousel-track';
       [...root.querySelectorAll<HTMLElement>(':scope > .carousel-slide, :scope > [data-lyco-carousel-slide]')].forEach((slide) => this.track.append(slide));
@@ -54,28 +57,35 @@ export class LycoCarouselController {
       this.track.append(nextClone);
       this.clones.push(previousClone, nextClone);
     }
-    this.controls = createCarouselControls(
+    this.controls = createCarouselControls(root,
       this.slides.length,
       root.dataset.showArrows !== 'false',
       root.dataset.showDots !== 'false'
     );
-    [this.controls.previous, this.controls.next, this.controls.dots].forEach((control) => control && root.append(control));
     this.controls.previous?.addEventListener('click', this.onPrevious);
     this.controls.next?.addEventListener('click', this.onNext);
     this.controls.dots?.addEventListener('click', this.onDotClick);
     root.addEventListener('keydown', this.onKeyDown);
     this.track.addEventListener('scroll', this.onScroll, {passive: true});
-    this.resizeObserver = new ResizeObserver(() => this.render());
-    this.resizeObserver.observe(this.track);
+    const Observer = root.ownerDocument.defaultView?.ResizeObserver;
+    if (Observer) {
+      this.resizeObserver = new Observer(() => this.render());
+      this.resizeObserver.observe(this.track);
+    } else {
+      root.ownerDocument.defaultView?.addEventListener('resize', this.onResize);
+    }
     if (canLoop(this.slides.length, this.infinite)) this.scrollTo(toDomIndex(this.index, this.slides.length, this.infinite), 'auto');
     this.render();
   }
 
   private readonly onPrevious = (): void => this.goTo(nextIndex(this.index, this.slides.length, -1, this.infinite));
   private readonly onNext = (): void => this.goTo(nextIndex(this.index, this.slides.length, 1, this.infinite));
+  private readonly onResize = (): void => this.render();
   private readonly onDotClick = (event: Event): void => {
-    const dot = (event.target as Element).closest<HTMLButtonElement>('[data-index]');
-    if (dot) this.goTo(Number(dot.dataset.index));
+    const dot = (event.target as Element).closest<HTMLButtonElement>('button.carousel-dot');
+    if (!dot || dot.disabled || dot.hidden) return;
+    const index = this.controls.indicators.indexOf(dot);
+    if (index >= 0) this.goTo(index);
   };
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'ArrowLeft') { event.preventDefault(); this.onPrevious(); }
@@ -91,6 +101,7 @@ export class LycoCarouselController {
     clone.dataset.lycoCarouselClone = 'true';
     clone.setAttribute('aria-hidden', 'true');
     clone.setAttribute('inert', '');
+    this.releaseCloneFallbacks.push(applyInertFallback(clone));
     clone.removeAttribute('id');
     clone.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
     return clone;
@@ -99,7 +110,8 @@ export class LycoCarouselController {
   goTo(index: number): void {
     this.index = Math.max(0, Math.min(index, this.slides.length - 1));
     this.render();
-    this.root.dispatchEvent(new CustomEvent('lyco:carousel-change', {bubbles: true, detail: {index: this.index}}));
+    const CarouselEvent = this.root.ownerDocument.defaultView?.CustomEvent ?? CustomEvent;
+    this.root.dispatchEvent(new CarouselEvent('lyco:carousel-change', {bubbles: true, detail: {index: this.index}}));
   }
 
   private render(): void {
@@ -118,7 +130,7 @@ export class LycoCarouselController {
   private scrollTo(domIndex: number, behavior: ScrollBehavior = 'smooth'): void {
     const child = this.track.children[domIndex] as HTMLElement | undefined;
     if (!child) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = this.root.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.track.scrollTo({
       left: child.offsetLeft - this.track.offsetLeft - (this.track.clientWidth - child.clientWidth) / 2,
       behavior: reduced ? 'auto' : behavior
@@ -158,8 +170,10 @@ export class LycoCarouselController {
     this.root.removeEventListener('keydown', this.onKeyDown);
     this.track.removeEventListener('scroll', this.onScroll);
     if (this.animationFrame !== undefined) cancelAnimationFrame(this.animationFrame);
-    this.resizeObserver.disconnect();
-    this.controls.previous?.remove(); this.controls.next?.remove(); this.controls.dots?.remove();
+    this.resizeObserver?.disconnect();
+    this.root.ownerDocument.defaultView?.removeEventListener('resize', this.onResize);
+    this.controls.destroy();
+    this.releaseCloneFallbacks.forEach(release => release());
     this.clones.forEach((clone) => clone.remove());
     this.slides.forEach((slide) => {
       const original = this.originalSlideState.get(slide);
@@ -180,7 +194,9 @@ export class LycoCarouselController {
 }
 
 export function initLycoCarousels(root: ParentNode = document): void {
-  root.querySelectorAll<HTMLElement>('.carousel, [data-lyco-carousel]').forEach((carousel) => {
+  const selector = '.carousel:not([data-lyco-react]), [data-lyco-carousel]:not([data-lyco-react])';
+  const carousels = elementsInRoot(root, selector);
+  carousels.forEach((carousel) => {
     if (!controllerRegistry.get(carousel, 'carousel')) controllerRegistry.register(carousel, 'carousel', new LycoCarouselController(carousel));
   });
 }

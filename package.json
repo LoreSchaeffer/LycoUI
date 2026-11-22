@@ -11,9 +11,10 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "dev:core": "npm run dev -w @loreschaeffer/lyco-ui",
-    "dev:docs": "npm run dev -w lyco-ui-docs",
+    "dev:docs": "npm run build -w @loreschaeffer/lyco-ui && npm run dev -w lyco-ui-docs",
     "typecheck": "node node_modules/typescript/bin/tsc -p packages/core/tsconfig.app.json --noEmit --incremental false",
     "test:unit": "vitest run",
+    "test:package": "npm run build -w @loreschaeffer/lyco-ui && node tests/package-smoke.mjs",
     "test:parity": "playwright test",
     "audit:contracts": "node scripts/audit-contracts.mjs",
     "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist"

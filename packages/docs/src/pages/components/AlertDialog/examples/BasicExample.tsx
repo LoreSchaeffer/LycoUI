@@ -6,22 +6,24 @@ export const description = <p>A standard alert dialog used to confirm user inten
 export const order = 1;
 
 export const vanillaHtml = `
-<button class="btn btn-primary" data-lyco-toggle="modal" data-lyco-target="#publish-post-alert">
+<button type="button" class="btn btn-primary" data-lyco-toggle="modal" data-lyco-target="#publish-post-alert">
     Publish Post
 </button>
 
-<dialog class="modal" id="publish-post-alert" role="alertdialog" data-lyco-close-on-overlay-click="false" data-lyco-close-on-escape="false">
+<dialog class="modal" id="publish-post-alert" role="alertdialog"
+    aria-labelledby="publish-post-alert-title" aria-describedby="publish-post-alert-description"
+    data-lyco-close-on-overlay-click="false" data-lyco-close-on-escape="false">
     <div class="modal-dialog modal-dialog-md modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 class="modal-title">Publish this article?</h3>
+                <h3 class="modal-title" id="publish-post-alert-title">Publish this article?</h3>
             </div>
-            <div class="modal-body">
+            <div class="modal-body" id="publish-post-alert-description">
                 This will make the article visible to all users. Notifications will be sent to your subscribers immediately.
             </div>
             <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px;">
-                <button class="btn btn-secondary" data-lyco-dismiss="modal" autofocus>Cancel</button>
-                <button class="btn btn-primary" data-lyco-dismiss="modal">Publish Now</button>
+                <button type="button" class="btn btn-secondary" data-lyco-dismiss="modal" autofocus>Cancel</button>
+                <button type="button" class="btn btn-primary" data-lyco-dismiss="modal">Publish Now</button>
             </div>
         </div>
     </div>

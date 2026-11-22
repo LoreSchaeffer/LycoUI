@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 @use "../../styles/tokens/breakpoints" as *;
 
 @mixin navbar-item-base {
@@ -135,11 +136,11 @@
       }
 
       .navbar-link {
-        color: color-mix(in srgb, currentColor 85%, transparent);
+        @include compatibility.color-mix(color, inherit, color-mix(in srgb, currentColor 85%, transparent));
 
         &:hover, &:focus-visible, &.is-active {
           color: currentColor;
-          background-color: color-mix(in srgb, currentColor 10%, transparent);
+          @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, currentColor 10%, transparent));
         }
       }
     }

@@ -1,21 +1,27 @@
 import './DatePicker.scss';
-import {type CSSProperties, forwardRef, type HTMLAttributes, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState,} from 'react';
+import {type CSSProperties, forwardRef, type HTMLAttributes, type KeyboardEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,} from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from '../../types/types.ts';
 import {getContrastColor} from '../../utils/theme.ts';
-import {useMediaQuery} from '../../hooks/useMediaQuery.ts';
+import {usePickerMode} from './usePickerMode';
 import Calendar from './Calendar.tsx';
 import TimeInput from './TimeInput.tsx';
-import {formatDateString, parseDateString} from './DatePicker.tsx';
+import {formatDateString, formatLocalDate} from './date-model';
+import {formatTime} from './time-model';
+import {parseDateTimeString} from './date-time-model';
 import {usePickerPopover} from './PickerPopover.tsx';
+import {usePickerField} from './usePickerField';
+import {isPickerFocusShortcut} from './picker-popover-focus';
 
 /**
  * Props for the DateTimePicker component.
  */
-export interface DateTimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+export interface DateTimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
     /** The currently selected date and time (controlled). Pass `null` or `undefined` to clear. */
     value?: Date | null;
+    /** Initial and reset value when used without a controlled value. */
+    defaultValue?: Date | null;
     /** Callback fired when the user applies a date+time selection or clears the value. */
     onChange?: (date: Date | null) => void;
     /** Placeholder text displayed when no date is selected. */
@@ -43,8 +49,10 @@ export interface DateTimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>
     locale?: string;
     /** If true, enables 12-hour format with AM/PM selection. */
     use12Hour?: boolean;
-    /** Name of the input, required for form integration. */
+    /** Name of the field submitting the committed value. */
     name?: string;
+    /** ID of the associated form, when the picker is outside it. */
+    form?: string;
     /** Controls validation behavior. */
     validation?: 'disabled' | 'auto' | 'valid' | 'invalid';
     /** Custom validation function. Returns null if valid, or an error message string. */
@@ -53,7 +61,9 @@ export interface DateTimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>
     validationMessage?: string;
 }
 
-const pad2 = (n: number): string => String(n).padStart(2, '0');
+function formatLocalDateTime(date: Date): string {
+    return `${formatLocalDate(date)}T${formatTime({hours: date.getHours(), minutes: date.getMinutes()})}`;
+}
 
 /**
  * A fully accessible date-and-time picker combining a calendar grid and
@@ -67,9 +77,10 @@ const pad2 = (n: number): string => String(n).padStart(2, '0');
  * ```
  */
 export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
-    (
-        {
-            value,
+    (pickerProps, ref) => {
+        const {
+            value: controlledValue,
+            defaultValue = null,
             onChange,
             placeholder = 'Select date & time…',
             variant = 'primary',
@@ -81,6 +92,7 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
             locale,
             use12Hour = false,
             name,
+            form,
             validation = 'disabled',
             validationFn,
             validationMessage,
@@ -88,15 +100,19 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
             id,
             style,
             ...props
-        },
-        ref
-    ) => {
+        } = pickerProps;
+
         const generatedId = useId();
         const pickerId = id ?? generatedId;
         const popoverId = `${pickerId}-popover`;
 
-        const [isOpen, setIsOpen] = useState(false);
+        const inputRef = useRef<HTMLInputElement>(null);
+        const {value, setValue, isOpen, setIsOpen, resetVersion, serialized: nativeValue, formField} = usePickerField({
+            value: 'value' in pickerProps ? controlledValue ?? null : undefined,
+            defaultValue, onChange, inputRef, name, serialize: formatLocalDateTime,
+        });
         const [mobileStep, setMobileStep] = useState<'date' | 'time'>('date');
+        const [backFocused, setBackFocused] = useState(false);
 
         // Internal draft state — only committed via "Apply"
         const [draftDate, setDraftDate] = useState<Date | null>(value ?? null);
@@ -111,8 +127,19 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
         const [isInvalid, setIsInvalid] = useState(false);
 
         const containerRef = useRef<HTMLDivElement>(null);
-        const inputRef = useRef<HTMLInputElement>(null);
-        const {popoverRef, popoverStyles} = usePickerPopover(isOpen, containerRef, popoverId, () => setIsOpen(false));
+        const {compact, native} = usePickerMode('datetime-local');
+        const compactFallback = compact && !native;
+        const {popoverRef, popoverStyles, focusContents, onPopoverKeyDown} = usePickerPopover(isOpen, containerRef, () => setIsOpen(false), {
+            compact,
+            inputRef,
+            native,
+        });
+
+        useLayoutEffect(() => {
+            if (!backFocused || (isOpen && (compactFallback || native))) return;
+            if (isOpen) focusContents(true);
+            setBackFocused(false);
+        }, [backFocused, compactFallback, focusContents, isOpen, native]);
 
         const mergedRef = useCallback(
             (node: HTMLDivElement | null) => {
@@ -124,31 +151,22 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
         );
 
         const isColored = variant !== 'default';
-        const isMobile = useMediaQuery('(max-width: 768px)');
         
         const autoMessage = validation === 'auto' && validationFn ? validationFn(value ?? null) : null;
         const finalMessage = validationMessage || autoMessage;
         const isComponentInvalid = isInvalid || validation === 'invalid' || (validation === 'auto' && autoMessage !== null);
 
         const resolved12Hour = use12Hour ?? new Intl.DateTimeFormat(locale, {hour: 'numeric'}).resolvedOptions().hour12;
+        const timeFormatter = useMemo(() => new Intl.DateTimeFormat(locale, {
+            hour: 'numeric', minute: '2-digit', hour12: resolved12Hour,
+        }), [locale, resolved12Hour]);
 
         const displayValue = useMemo(() => {
             if (!value) return '';
             const datePart = formatDateString(value, dateFormat, locale);
-            const timePart = new Intl.DateTimeFormat(locale, {hour: 'numeric', minute: '2-digit', hour12: resolved12Hour}).format(value);
+            const timePart = timeFormatter.format(value);
             return `${datePart} ${timePart}`;
-        }, [value, locale, dateFormat, resolved12Hour]);
-
-        const nativeValue = useMemo(() => {
-            if (!value) return '';
-            // HTML datetime-local requires YYYY-MM-DDThh:mm
-            const y = value.getFullYear();
-            const m = pad2(value.getMonth() + 1);
-            const d = pad2(value.getDate());
-            const h = pad2(value.getHours());
-            const min = pad2(value.getMinutes());
-            return `${y}-${m}-${d}T${h}:${min}`;
-        }, [value]);
+        }, [value, locale, dateFormat, timeFormatter]);
 
         // Sync draft state and input state when controlled value changes externally
         useEffect(() => {
@@ -163,7 +181,7 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
                 setInputValue('');
                 setIsInvalid(false);
             }
-        }, [value, displayValue]);
+        }, [value, displayValue, resetVersion]);
 
         const handleSelectDate = useCallback((date: Date) => {
             setDraftDate(date);
@@ -177,37 +195,38 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
 
         const handleApply = useCallback(() => {
             if (!draftDate) {
-                onChange?.(null);
+                setValue(null);
             } else {
                 const committed = new Date(draftDate);
                 committed.setHours(draftHours, draftMinutes, 0, 0);
-                onChange?.(committed);
+                setValue(committed);
             }
             setIsOpen(false);
-        }, [draftDate, draftHours, draftMinutes, onChange]);
+            inputRef.current?.focus();
+        }, [draftDate, draftHours, draftMinutes, setValue]);
 
         const handleClear = useCallback(
             (e: React.MouseEvent) => {
                 e.stopPropagation();
-                onChange?.(null);
+                setValue(null);
                 setInputValue('');
                 setIsInvalid(false);
                 setIsOpen(false);
             },
-            [onChange]
+            [setValue]
         );
 
         const handleNativeChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
             const val = e.target.value;
             if (!val) {
-                onChange?.(null);
+                setValue(null);
                 return;
             }
             const parsed = new Date(val);
             if (!isNaN(parsed.getTime())) {
-                onChange?.(parsed);
+                setValue(parsed);
             }
-        }, [onChange]);
+        }, [setValue]);
 
         const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
             const val = e.target.value;
@@ -216,55 +235,32 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
         }, []);
 
         const handleInputCommit = useCallback(() => {
+            if (inputValue === displayValue) return;
             if (!inputValue) {
                 setIsInvalid(false);
                 setDraftDate(null);
                 setDraftHours(0);
                 setDraftMinutes(0);
-                onChange?.(null);
+                setValue(null);
                 return;
             }
 
-            const timeMatch = inputValue.match(/\s+(\d{1,2}:\d{2}(?:\s*(?:AM|PM|am|pm))?)$/);
-            if (timeMatch) {
-                const timePart = timeMatch[1];
-                const datePart = inputValue.substring(0, timeMatch.index).trim();
-
-                const parsedDate = parseDateString(datePart, dateFormat);
-                if (parsedDate) {
-                    const match = timePart.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM|am|pm))?$/);
-                    if (match) {
-                        let h = parseInt(match[1], 10);
-                        const m = parseInt(match[2], 10);
-                        const ampm = match[3]?.toUpperCase();
-
-                        if (resolved12Hour && ampm) {
-                            if (h === 12) h = ampm === 'AM' ? 0 : 12;
-                            else if (ampm === 'PM') h += 12;
-                        }
-
-                        const validHour = ampm
-                            ? Number(match[1]) >= 1 && Number(match[1]) <= 12
-                            : !resolved12Hour && h >= 0 && h <= 23;
-                        if (validHour && m >= 0 && m <= 59) {
-                            parsedDate.setHours(h, m, 0, 0);
-                            setIsInvalid(false);
-                            setDraftDate(parsedDate);
-                            setDraftHours(h);
-                            setDraftMinutes(m);
-                            setViewDate(new Date(parsedDate.getFullYear(), parsedDate.getMonth(), 1));
-                            onChange?.(parsedDate);
-                            return;
-                        }
-                    }
-                }
+            const parsed = parseDateTimeString(inputValue, dateFormat, locale, timeFormatter, value ?? undefined);
+            if (parsed) {
+                setIsInvalid(false);
+                setDraftDate(parsed);
+                setDraftHours(parsed.getHours());
+                setDraftMinutes(parsed.getMinutes());
+                setViewDate(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+                setValue(parsed);
+                return;
             }
             setIsInvalid(true);
             setInputValue(displayValue);
             setDraftDate(value ?? null);
             setDraftHours(value?.getHours() ?? 0);
             setDraftMinutes(value?.getMinutes() ?? 0);
-        }, [dateFormat, displayValue, inputValue, onChange, resolved12Hour, value]);
+        }, [dateFormat, displayValue, inputValue, locale, setValue, timeFormatter, value]);
 
         const handlePrevMonth = useCallback(() => {
             setViewDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
@@ -274,20 +270,36 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
             setViewDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
         }, []);
 
+        const openPicker = useCallback(() => {
+            if (isOpen) return;
+            setDraftDate(value ?? null);
+            setDraftHours(value?.getHours() ?? 0);
+            setDraftMinutes(value?.getMinutes() ?? 0);
+            if (value) setViewDate(new Date(value.getFullYear(), value.getMonth(), 1));
+            setMobileStep('date');
+            setIsOpen(true);
+        }, [isOpen, value]);
+
         const handleTriggerKeyDown = useCallback(
             (e: KeyboardEvent<HTMLInputElement>) => {
                 if (disabled) return;
-                if (e.key === 'Enter') {
+                if (isPickerFocusShortcut(e, isOpen)) {
+                    e.preventDefault();
+                    openPicker();
+                    focusContents();
+                } else if (e.key === 'Enter') {
                     e.preventDefault();
                     handleInputCommit();
                     setIsOpen(false);
-                } else if (e.key === 'Escape') {
+                } else if (e.key === 'Escape' && isOpen) {
+                    e.preventDefault();
+                    e.stopPropagation();
                     setIsOpen(false);
                 } else if (e.key === 'Tab') {
                     setIsOpen(false);
                 }
             },
-            [disabled, handleInputCommit]
+            [disabled, focusContents, handleInputCommit, isOpen, openPicker]
         );
 
         const colorBase = isColored
@@ -315,25 +327,19 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
                     size !== 'md' && `datepicker-${size}`,
                     disabled && 'is-disabled',
                     isComponentInvalid && 'is-invalid',
-                    isOpen && 'is-open',
+                    isOpen && !native && 'is-open',
                     className
                 )}
                 style={inlineStyle}
                 {...props}
             >
+                {name != null && <input type="text" hidden readOnly name={name} form={form} disabled={disabled} {...formField}/>}
                 <div
-                    className="datepicker-trigger"
+                    className={clsx('datepicker-trigger', native && 'is-native')}
                     onClick={(e) => {
                         e.stopPropagation(); // CRITICAL: Prevent bubbling to document
                         if (disabled) return;
-                        if (!isOpen) {
-                            setDraftDate(value ?? null);
-                            setDraftHours(value?.getHours() ?? 0);
-                            setDraftMinutes(value?.getMinutes() ?? 0);
-                            if (value) setViewDate(new Date(value.getFullYear(), value.getMonth(), 1));
-                            setIsOpen(true);
-                            setMobileStep('date');
-                        }
+                        if (!native) openPicker();
                         inputRef.current?.focus();
                     }}
                 >
@@ -350,29 +356,24 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
 
                     <input
                         ref={inputRef}
-                        type={isMobile ? "datetime-local" : "text"}
+                        type={native ? "datetime-local" : "text"}
                         className="datepicker-input"
                         placeholder={placeholder}
-                        value={isMobile ? nativeValue : inputValue}
-                        onChange={isMobile ? handleNativeChange : handleInputChange}
+                        value={native ? nativeValue : inputValue}
+                        onChange={native ? handleNativeChange : handleInputChange}
                         onClick={(e) => {
                             e.stopPropagation();
-                            if (!isMobile && !disabled && !isOpen) {
-                                setDraftDate(value ?? null);
-                                setDraftHours(value?.getHours() ?? 0);
-                                setDraftMinutes(value?.getMinutes() ?? 0);
-                                if (value) setViewDate(new Date(value.getFullYear(), value.getMonth(), 1));
-                                setIsOpen(true);
-                                setMobileStep('date');
-                            }
+                            if (!native && !disabled) openPicker();
                         }}
-                        onKeyDown={!isMobile ? handleTriggerKeyDown : undefined}
-                        onBlur={!isMobile ? handleInputCommit : undefined}
+                        onKeyDown={native ? undefined : handleTriggerKeyDown}
+                        onBlur={native ? undefined : (event) => {
+                            if (!popoverRef.current?.contains(event.relatedTarget)) handleInputCommit();
+                        }}
                         disabled={disabled}
-                        aria-haspopup={!isMobile ? "dialog" : undefined}
-                        aria-expanded={!isMobile ? isOpen : undefined}
-                        aria-controls={!isMobile ? popoverId : undefined}
-                        name={name}
+                        aria-haspopup={native ? undefined : "dialog"}
+                        aria-expanded={native ? undefined : isOpen}
+                        aria-controls={native ? undefined : popoverId}
+                        form={form}
                         aria-invalid={isComponentInvalid}
                     />
 
@@ -399,20 +400,15 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
                     </svg>
                 </div>
 
-                {!isMobile && isOpen && createPortal(
+                {isOpen && createPortal(
                     <div
                         ref={popoverRef}
                         id={popoverId}
                         className={clsx('datepicker-popover', 'datepicker-popover-datetime')}
                         role="dialog"
                         aria-label="Date and time picker"
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
-                                event.preventDefault();
-                                setIsOpen(false);
-                                inputRef.current?.focus();
-                            }
-                        }}
+                        tabIndex={-1}
+                        onKeyDown={onPopoverKeyDown}
                         style={{
                             ...popoverStyles,
                             ...(isColored ? {
@@ -422,8 +418,10 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
                         }}
                     >
                         <div className="datepicker-datetime-body">
-                            {(!isMobile || mobileStep === 'date') && (
-                                <div className="datepicker-calendar-section">
+                            {(!compactFallback || mobileStep === 'date') && (
+                                <div className="datepicker-calendar-section" onFocusCapture={() => {
+                                    if (!compactFallback) setMobileStep('date');
+                                }}>
                                     <Calendar
                                         viewDate={viewDate}
                                         selectedDate={draftDate}
@@ -437,10 +435,12 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
                                 </div>
                             )}
                             
-                            {!isMobile && <div className="datepicker-vertical-divider" role="separator"/>}
+                            {!compactFallback && <div className="datepicker-vertical-divider" role="separator"/>}
                             
-                            {(!isMobile || mobileStep === 'time') && (
-                                <div className="datepicker-time-section">
+                            {(!compactFallback || mobileStep === 'time') && (
+                                <div className="datepicker-time-section" onFocusCapture={() => {
+                                    if (!compactFallback) setMobileStep('time');
+                                }}>
                                     <TimeInput
                                         hours={draftHours}
                                         minutes={draftMinutes}
@@ -452,11 +452,16 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
                             )}
                         </div>
                         <div className="datepicker-datetime-footer">
-                            {isMobile && mobileStep === 'time' && (
+                            {((compactFallback && mobileStep === 'time') || backFocused) && (
                                 <button
                                     type="button"
                                     className="datepicker-btn datepicker-btn-secondary"
-                                    onClick={() => setMobileStep('date')}
+                                    onFocus={() => setBackFocused(true)}
+                                    onBlur={() => setBackFocused(false)}
+                                    onClick={() => {
+                                        setMobileStep('date');
+                                        focusContents(true);
+                                    }}
                                 >
                                     Back
                                 </button>
@@ -464,9 +469,12 @@ export const DateTimePicker = forwardRef<HTMLDivElement, DateTimePickerProps>(
                             <button
                                 type="button"
                                 className="datepicker-btn datepicker-btn-primary"
-                                onClick={isMobile && mobileStep === 'date' ? () => setMobileStep('time') : handleApply}
+                                onClick={compactFallback && mobileStep === 'date' ? () => {
+                                    setMobileStep('time');
+                                    focusContents(true);
+                                } : handleApply}
                             >
-                                {isMobile && mobileStep === 'date' ? 'Next' : 'Apply'}
+                                {compactFallback && mobileStep === 'date' ? 'Next' : 'Apply'}
                             </button>
                         </div>
                     </div>,

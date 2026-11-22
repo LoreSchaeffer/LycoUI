@@ -1,8 +1,7 @@
 import './Badge.scss';
-import React, {type CSSProperties, forwardRef, memo} from 'react';
+import React, {forwardRef, memo} from 'react';
 import clsx from 'clsx';
 import type {FullVariant} from '../../types/types';
-import {getContrastColor, getVariantColor} from '../../utils/theme';
 
 /**
  * BadgeProps.
@@ -48,15 +47,12 @@ export const Badge = memo(forwardRef<HTMLSpanElement, BadgeProps>((
             ref={ref}
             className={clsx(
                 'badge',
+                `badge-${variant}`,
                 pill && 'badge-pill',
                 dim && 'badge-dim',
                 className
             )}
-            style={{
-                '--badge-color-base': getVariantColor(variant),
-                '--badge-color-contrast': getContrastColor(variant),
-                ...style
-            } as CSSProperties}
+            style={style}
             {...props}
         >
       {children}

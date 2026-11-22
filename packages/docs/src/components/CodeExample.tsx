@@ -7,6 +7,7 @@ import {formatHtml} from "../utils/html-formatter.ts";
 import {formatReact} from "../utils/react-formatter.ts";
 import {dedent} from "../utils/code-formatter.ts";
 import {Code, Tabs, TabsList, TabTrigger} from '@loreschaeffer/lyco-ui';
+import {HtmlExamplePreview} from './HtmlExamplePreview';
 
 export interface CodeExampleProps {
     title: string;
@@ -31,16 +32,25 @@ export const CodeExample: React.FC<CodeExampleProps> = ({
                                                         }) => {
     const [activeTab, setActiveTab] = useState<'react' | 'html'>('react');
     const [isCopied, setIsCopied] = useState<boolean>(false);
+    const authoredHtml = vanillaHtml?.trim() ? vanillaHtml : undefined;
 
     const generatedHtml = useMemo(() => {
-        let rawHtml = vanillaHtml || renderToStaticMarkup(<>{children}</>);
+        if (activeTab !== 'html') return '';
+        let rawHtml = authoredHtml;
+        if (!rawHtml) {
+            try {
+                rawHtml = renderToStaticMarkup(<>{children}</>);
+            } catch {
+                return '';
+            }
+        }
         const beautifiedHtml = formatHtml(rawHtml);
 
         if (!htmlHint) return beautifiedHtml;
 
         const safeHtmlHint = htmlHint.replace(/-->/g, '-- >').trim();
         return `<!-- ${safeHtmlHint} -->\n${beautifiedHtml}`;
-    }, [children, htmlHint, vanillaHtml]);
+    }, [activeTab, authoredHtml, children, htmlHint]);
 
     const activeCode = dedent(activeTab === 'react' ? formatReact(reactCode) : generatedHtml);
 
@@ -65,9 +75,14 @@ export const CodeExample: React.FC<CodeExampleProps> = ({
             )}
 
             <div className="docs-code-example__container">
-                <div className={clsx('docs-code-example__preview', `layout-${previewLayout}`)} style={previewStyles}>
+                <div className={clsx('docs-code-example__preview', `layout-${previewLayout}`)} style={previewStyles} hidden={activeTab !== 'react'}>
                     {children}
                 </div>
+                {activeTab === 'html' && (authoredHtml
+                    ? <HtmlExamplePreview title={title} markup={authoredHtml} layout={previewLayout} style={previewStyles}/>
+                    : <p className="docs-code-example__preview-status">{generatedHtml
+                        ? 'Static HTML generated from the React example.'
+                        : 'An HTML snippet is unavailable for this example.'}</p>)}
 
                 <div className="docs-code-example__bottom-section">
                     <div className="docs-code-example__toolbar">
@@ -82,6 +97,7 @@ export const CodeExample: React.FC<CodeExampleProps> = ({
                             type="button"
                             className="docs-code-example__copy"
                             onClick={handleCopy}
+                            disabled={!activeCode}
                             aria-label="Copy code to clipboard"
                             title="Copy code"
                         >
@@ -89,12 +105,12 @@ export const CodeExample: React.FC<CodeExampleProps> = ({
                         </button>
                     </div>
 
-                    <div className="docs-code-example__code-wrapper">
+                    {activeCode && <div className="docs-code-example__code-wrapper">
                         <Code
                             code={activeCode}
                             language={activeTab === 'react' ? 'tsx' : 'html'}
                         />
-                    </div>
+                    </div>}
                 </div>
             </div>
         </section>

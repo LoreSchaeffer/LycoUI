@@ -13,7 +13,10 @@ const TreeViewDoc: React.FC = () => {
     return (
         <DocTemplate
             title="TreeView"
-            description={<p>A hierarchical list component following the W3C Tree pattern. Supports infinite nesting, robust keyboard navigation, and custom icons.</p>}
+            description={<>
+                <p>TreeView displays nested items with keyboard navigation, expansion and selection.</p>
+                <p>In HTML, add <code>data-lyco-treeview</code> to a nested list. Use <code>data-lyco-expanded</code> or <code>data-lyco-selected</code> on items to set their initial state. Listen for <code>lyco:tree-select</code> or <code>lyco:tree-toggle</code> on the tree to react to changes.</p>
+            </>}
             importCode="import { TreeView } from '@loreschaeffer/lyco-ui';"
             a11yNotes={`Implements WAI-ARIA Tree View pattern. Uses \`role="tree"\`, \`role="treeitem"\`, and \`role="group"\`. Fully supports \`ArrowUp\`, \`ArrowDown\`, \`ArrowRight\` (expand), and \`ArrowLeft\` (collapse).`}
             exampleModules={exampleModules}

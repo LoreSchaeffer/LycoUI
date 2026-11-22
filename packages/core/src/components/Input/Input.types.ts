@@ -22,7 +22,7 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
     onIconStartClick?: () => void;
     /** Callback fired when the end icon is clicked. */
     onIconEndClick?: () => void;
-    /** If true, displays a loading spinner. */
+    /** Shows a spinner and temporarily disables editing and form submission for this field. */
     loading?: boolean;
     /** The visual style of the loading spinner. */
     spinnerType?: SpinnerType;

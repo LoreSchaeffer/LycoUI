@@ -38,10 +38,11 @@ async function getHighlighter() {
 }
 
 async function loadLanguages(highlighter: import('shiki/core').HighlighterCore, languages: string[]) {
-    const {bundledLanguages} = await import('shiki');
+    const {bundledLanguages} = await import('shiki/bundle/web');
     await Promise.all(languages.filter(Boolean).filter(language => !highlighter.getLoadedLanguages().includes(language)).map(async language => {
         if (loadingLanguages.has(language)) return loadingLanguages.get(language);
-        const loader = bundledLanguages[language as keyof typeof bundledLanguages];
+        const loader = bundledLanguages[language as keyof typeof bundledLanguages]
+            ?? (await import('shiki').catch(() => null))?.bundledLanguages[language as keyof typeof bundledLanguages];
         if (!loader) return;
         const pending = loader().then(languageModule => highlighter.loadLanguage(languageModule.default));
         loadingLanguages.set(language, pending);
@@ -51,7 +52,7 @@ async function loadLanguages(highlighter: import('shiki/core').HighlighterCore, 
 
 async function loadTheme(highlighter: import('shiki/core').HighlighterCore, theme: string) {
     if (theme === 'lyco-dark' || highlighter.getLoadedThemes().includes(theme)) return theme;
-    const {bundledThemes} = await import('shiki');
+    const {bundledThemes} = await import('shiki/bundle/web');
     const loader = bundledThemes[theme as keyof typeof bundledThemes];
     if (!loader) return null;
     const themeModule = await loader();

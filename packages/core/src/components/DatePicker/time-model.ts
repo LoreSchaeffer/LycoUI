@@ -1,3 +1,18 @@
+export const timeHours24 = Array.from({length: 24}, (_, index) => index);
+export const timeHours12 = [12, ...timeHours24.slice(1, 12)];
+export const timeMinutes = Array.from({length: 60}, (_, index) => index);
+export const timePeriods = ['AM', 'PM'] as const;
+
+export function nextTimeOptionIndex(key: string, current: number, length: number): number | undefined {
+  switch (key) {
+    case 'ArrowUp': return (current + length - 1) % length;
+    case 'ArrowDown': return (current + 1) % length;
+    case 'Home': return 0;
+    case 'End': return length - 1;
+    default: return undefined;
+  }
+}
+
 export function parseTime(value: string): {hours: number; minutes: number} | null {
   const match = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(value);
   if (!match) return null;
@@ -15,4 +30,10 @@ export function formatTime({hours, minutes}: {hours: number; minutes: number}, u
   const suffix = hours >= 12 ? 'PM' : 'AM';
   const hour = hours % 12 || 12;
   return `${hour}:${String(minutes).padStart(2, '0')} ${suffix}`;
+}
+
+export function parsePickerTime(value: string): {hours: number; minutes: number; seconds: string} | null {
+  const nativeTime = /^(\d{2}:\d{2})(:[0-5]\d(?:\.\d{1,3})?)$/.exec(value);
+  const time = parseTime(nativeTime?.[1] ?? value);
+  return time && {...time, seconds: nativeTime?.[2] ?? ''};
 }

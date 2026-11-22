@@ -126,6 +126,10 @@
   }
 
   &-current-page {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
     cursor: pointer;
     min-width: calc(var(--compact-digits, 2) * 1ch + 2rem); // Use dynamic width based on total pages
     height: var(--pagination-size);

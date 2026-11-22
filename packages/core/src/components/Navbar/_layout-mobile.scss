@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 @use "./layout-base" as base;
 
 .navbar {
@@ -37,7 +38,7 @@
 
     &:hover, &:focus-visible {
       color: var(--color-text-primary);
-      background-color: var(--color-surface-active, color-mix(in srgb, var(--color-primary) 10%, transparent));
+      @include compatibility.color-mix(background-color, var(--color-surface-active, var(--surface-active)), var(--color-surface-active, color-mix(in srgb, var(--color-primary) 10%, transparent)));
       text-decoration: none;
       outline: none;
     }
@@ -50,7 +51,7 @@
       color: var(--color-danger);
       &:hover, &:focus-visible {
         color: var(--color-danger);
-        background-color: var(--color-danger-subtle, color-mix(in srgb, var(--color-danger) 10%, transparent));
+        @include compatibility.color-mix(background-color, var(--color-danger-subtle, var(--color-danger-dim)), var(--color-danger-subtle, color-mix(in srgb, var(--color-danger) 10%, transparent)));
       }
     }
 
@@ -58,7 +59,7 @@
       color: var(--color-success);
       &:hover, &:focus-visible {
         color: var(--color-success);
-        background-color: var(--color-success-subtle, color-mix(in srgb, var(--color-success) 10%, transparent));
+        @include compatibility.color-mix(background-color, var(--color-success-subtle, var(--color-success-dim)), var(--color-success-subtle, color-mix(in srgb, var(--color-success) 10%, transparent)));
       }
     }
 
@@ -66,7 +67,7 @@
       color: var(--color-warning);
       &:hover, &:focus-visible {
         color: var(--color-warning);
-        background-color: var(--color-warning-subtle, color-mix(in srgb, var(--color-warning) 10%, transparent));
+        @include compatibility.color-mix(background-color, var(--color-warning-subtle, var(--color-warning-dim)), var(--color-warning-subtle, color-mix(in srgb, var(--color-warning) 10%, transparent)));
       }
     }
 
@@ -74,7 +75,7 @@
       color: var(--color-primary);
       &:hover, &:focus-visible {
         color: var(--color-primary);
-        background-color: var(--color-primary-subtle, color-mix(in srgb, var(--color-primary) 10%, transparent));
+        @include compatibility.color-mix(background-color, var(--color-primary-subtle, var(--color-primary-dim)), var(--color-primary-subtle, color-mix(in srgb, var(--color-primary) 10%, transparent)));
       }
     }
   }
@@ -101,7 +102,7 @@
 
     &:hover, &:focus-visible {
       color: var(--color-text-primary);
-      background-color: var(--color-surface-active, color-mix(in srgb, var(--color-primary) 10%, transparent));
+      @include compatibility.color-mix(background-color, var(--color-surface-active, var(--surface-active)), var(--color-surface-active, color-mix(in srgb, var(--color-primary) 10%, transparent)));
       outline: none;
     }
 

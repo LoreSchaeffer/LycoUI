@@ -1,3 +1,5 @@
+@use "../../styles/tokens/color-variants" as variants;
+
 $svg-check: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E";
 
 .checkbox {
@@ -50,7 +52,7 @@ $svg-check: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBo
       margin: auto;
       width: 75%;
       height: 75%;
-      background-color: var(--checkbox-color-contrast, var(--white));
+      background-color: var(--checkbox-color-contrast, #{variants.foreground(variants.palette-color('blue'))});
       mask-image: url("#{$svg-check}");
       mask-size: contain;
       mask-repeat: no-repeat;
@@ -73,13 +75,21 @@ $svg-check: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBo
     box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 3px var(--checkbox-color-base, var(--color-primary));
   }
 
-  &-input:checked + &-control {
+  &-input:is(:checked, :indeterminate) + &-control {
     background-color: var(--checkbox-color-base, var(--color-primary));
     border-color: var(--checkbox-color-base, var(--color-primary));
 
     &::after {
       transform: scale(1);
     }
+  }
+
+  &-input:indeterminate + &-control::after {
+    width: 60%;
+    height: 2px;
+    border-radius: var(--radius-full);
+    mask-image: none;
+    -webkit-mask-image: none;
   }
 
   &-label {
@@ -104,3 +114,5 @@ $svg-check: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBo
     --control-size: 1.375rem;
   }
 }
+
+@include variants.modifiers('checkbox', '--checkbox-color-base', '--checkbox-color-contrast');

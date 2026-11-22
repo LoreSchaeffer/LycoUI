@@ -1,8 +1,7 @@
 import './Radio.scss';
-import {type CSSProperties, forwardRef, type InputHTMLAttributes, memo, type ReactNode, useId} from 'react';
+import {forwardRef, type InputHTMLAttributes, memo, type ReactNode, useId} from 'react';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from "../../types/types.ts";
-import {getContrastColor} from '../../utils/theme.ts';
 
 /**
  * RadioProps.
@@ -50,15 +49,12 @@ export const Radio = memo(forwardRef<HTMLInputElement, RadioProps>((
             htmlFor={inputId}
             className={clsx(
                 'radio',
+                isColored && `radio-${variant}`,
                 disabled && 'is-disabled',
                 size !== 'md' && `radio-${size}`,
                 className
             )}
-            style={isColored ? {
-                '--radio-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-                '--radio-color-contrast': getContrastColor(variant),
-                ...style
-            } as CSSProperties : style}
+            style={style}
         >
             <input
                 ref={ref}

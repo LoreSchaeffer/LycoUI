@@ -1,5 +1,5 @@
 import './Table.scss';
-import {createElement, type CSSProperties, forwardRef, type HTMLAttributes, memo, type TdHTMLAttributes,} from 'react';
+import {createElement, forwardRef, type HTMLAttributes, memo, type TdHTMLAttributes,} from 'react';
 import clsx from 'clsx';
 import type {FullVariant} from '../../types/types.ts';
 
@@ -39,7 +39,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>((
     }, ref) => {
     const tableClasses = clsx(
         'table',
-        variant && 'table-variant',
+        variant && ['table-variant', `table-${variant}`],
         striped && 'table-striped',
         hover && 'table-hover',
         bordered && 'table-bordered',
@@ -53,10 +53,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>((
                 <table
                     ref={ref}
                     className={tableClasses}
-                    style={variant ? {
-                        '--table-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-                        ...style
-                    } as CSSProperties : style}
+                    style={style}
                     {...props}
                 />
             </div>
@@ -116,11 +113,8 @@ export const TableRow = memo(forwardRef<HTMLTableRowElement, TableRowProps>((
 ) => (
     <tr
         ref={ref}
-        className={clsx(variant && 'table-variant', hover && 'table-hover', className)}
-        style={variant ? {
-            '--table-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-            ...style
-        } as CSSProperties : style}
+        className={clsx(variant && ['table-variant', `table-${variant}`], hover && 'table-hover', className)}
+        style={style}
         {...props}
     />
 )));
@@ -152,11 +146,8 @@ export const TableCell = memo(forwardRef<HTMLTableCellElement, TableCellProps>((
     return createElement(element, {
         ref,
         scope: resolvedScope,
-        className: clsx(variant && 'table-variant', className),
-        style: variant ? {
-            '--table-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-            ...style
-        } as CSSProperties : style,
+        className: clsx(variant && ['table-variant', `table-${variant}`], className),
+        style,
         ...props,
     });
 }));

@@ -9,10 +9,15 @@ export const description = (<p>
 export const order = 5;
 
 export const vanillaHtml = `
-<button class="btn btn-primary btn-outline">Outlined</button>
-<button class="btn btn-primary btn-ghost">Ghost</button>
-<button class="btn btn-primary btn-loading">Loading</button>
-<button class="btn btn-primary" disabled>Disabled</button>
+<button type="button" class="btn btn-primary btn-outline">Outlined</button>
+<button type="button" class="btn btn-primary btn-ghost">Ghost</button>
+<button type="button" class="btn btn-primary btn-loading" disabled aria-busy="true">
+    <span class="btn-icon btn-icon-start">
+        <span class="spinner spinner-classic btn-spinner" aria-hidden="true"></span>
+    </span>
+    Loading
+</button>
+<button type="button" class="btn btn-primary" disabled>Disabled</button>
 `;
 
 export default function StatesExample() {

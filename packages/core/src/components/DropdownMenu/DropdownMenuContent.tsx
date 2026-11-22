@@ -1,125 +1,56 @@
-import React, {forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties} from 'react';
+import React, {forwardRef, useEffect, useLayoutEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {DropdownMenuContext} from './DropdownMenuContext';
-import {useKeyboardNav} from '../../hooks/useKeyboardNav';
+import {menuPortalHost} from '../../primitives/Menu/menu-surface';
+import {menuSurfaceEvents, useMenuSurface} from '../../primitives/Menu/useMenuSurface';
 import {classContract} from '../../styles/class-contract';
+import {useDropdownMenuContext, useDropdownMenuNavigation} from './DropdownMenuContext';
 
 export interface DropdownMenuContentProps extends React.HTMLAttributes<HTMLDivElement> {
     children: React.ReactNode;
 }
 
-/**
- * DropdownMenuContent component.
- * A UI component for LycoUI.
- */
 export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuContentProps>(
-    ({children, className = '', ...props}, ref) => {
-        const context = React.useContext(DropdownMenuContext);
-        if (!context) throw new Error('DropdownMenuContent must be used within DropdownMenu');
-
-        const {isOpen, menuId, closeMenu, triggerRef} = context;
-        const contentRef = useRef<HTMLDivElement>(null);
-
-        const handleRef = (node: HTMLDivElement) => {
-            contentRef.current = node;
-            if (typeof ref === 'function') {
-                ref(node);
-            } else if (ref) {
-                ref.current = node;
-            }
-        };
-
-        const [dropdownStyles, setDropdownStyles] = useState<CSSProperties>({});
-
-        const updatePosition = useCallback(() => {
-            if (!isOpen || !triggerRef.current) return;
-            const rect = triggerRef.current.getBoundingClientRect();
-            const nextStyles: CSSProperties = {
-                position: 'absolute',
-                top: `${rect.bottom + window.scrollY + 4}px`, // +4px spacing
-                left: `${rect.left + window.scrollX}px`,
-                zIndex: 'var(--z-dropdown, 1050)'
-            };
-            if (contentRef.current) {
-                contentRef.current.style.position = 'absolute';
-                contentRef.current.style.top = nextStyles.top as string;
-                contentRef.current.style.left = nextStyles.left as string;
-                contentRef.current.style.zIndex = nextStyles.zIndex as string;
-            }
-            setDropdownStyles(nextStyles);
-        }, [isOpen, triggerRef]);
-
+    ({children, className = '', onKeyDown, onFocus, onPointerOver, ...props}, ref) => {
+        const {isOpen, menuId, closeMenu, triggerRef} = useDropdownMenuContext();
+        const {tree, surfaceRef, focusLast, rootElement} = useDropdownMenuNavigation(triggerRef);
+        const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
+        const anchor = triggerRef.current ?? rootElement ?? null;
+        const open = isOpen && portalHost !== null;
         useLayoutEffect(() => {
-            if (isOpen) {
-                updatePosition();
-                const firstItem = contentRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])');
-                firstItem?.focus();
-                window.addEventListener('scroll', updatePosition, true);
-                window.addEventListener('resize', updatePosition);
-                return () => {
-                    window.removeEventListener('scroll', updatePosition, true);
-                    window.removeEventListener('resize', updatePosition);
-                };
-            }
-        }, [isOpen, updatePosition]);
-
-        // Click outside to close
+            if (isOpen && rootElement !== null) setPortalHost(menuPortalHost(triggerRef.current ?? rootElement ?? null));
+            else setPortalHost(null);
+        }, [isOpen, rootElement, triggerRef]);
+        useMenuSurface(tree, surfaceRef, {anchor, open, last: focusLast.current});
         useEffect(() => {
-            if (!isOpen) return;
+            if (open) return tree.dismissOutside(anchor, () => closeMenu(false));
+        }, [anchor, closeMenu, open, tree]);
+        if (!open || !portalHost) return null;
+        const events = menuSurfaceEvents<HTMLDivElement>(tree, () => closeMenu(), () => closeMenu());
 
-            const handleDocumentClick = (e: MouseEvent) => {
-                if (
-                    contentRef.current &&
-                    !contentRef.current.contains(e.target as Node) &&
-                    triggerRef.current &&
-                    !triggerRef.current.contains(e.target as Node)
-                ) {
-                    closeMenu(false);
-                }
-            };
-
-            document.addEventListener('mousedown', handleDocumentClick);
-            return () => document.removeEventListener('mousedown', handleDocumentClick);
-        }, [isOpen, closeMenu, triggerRef]);
-
-        // Escape to close
-        useEffect(() => {
-            if (!isOpen) return;
-            const handleKeyDown = (e: KeyboardEvent) => {
-                if (e.key === 'Escape') {
-                    closeMenu();
-                }
-            };
-            document.addEventListener('keydown', handleKeyDown);
-            return () => document.removeEventListener('keydown', handleKeyDown);
-        }, [isOpen, closeMenu]);
-
-        // Keyboard navigation
-        const handleKeyDown = useKeyboardNav({
-            itemSelector: '[role="menuitem"]:not([aria-disabled="true"])',
-            loop: true
-        });
-
-        if (!isOpen) return null;
-
-        return createPortal(
-            <div
-                ref={handleRef}
-                className={`${classContract.dropdown.menu} ${className}`}
-                role="menu"
-                onKeyDown={handleKeyDown}
-                style={{ ...dropdownStyles, ...props.style }}
-                {...props}
-                id={menuId}
-            >
-                {children}
-            </div>,
-            document.body
-        );
+        return createPortal(<div
+            {...props}
+            ref={node => {
+                surfaceRef.current = node;
+                if (typeof ref === 'function') ref(node);
+                else if (ref) ref.current = node;
+            }}
+            className={`${classContract.dropdown.menu} ${className}`}
+            id={menuId}
+            role="menu"
+            tabIndex={-1}
+            onKeyDown={event => {
+                onKeyDown?.(event);
+                events.onKeyDown?.(event);
+            }}
+            onFocus={event => {
+                onFocus?.(event);
+                events.onFocus?.(event);
+            }}
+            onPointerOver={event => {
+                onPointerOver?.(event);
+                events.onPointerOver?.(event);
+            }}
+        >{children}</div>, portalHost);
     }
 );
 DropdownMenuContent.displayName = 'DropdownMenuContent';
-
-/**
- * Props for the DropdownMenuItem component.
- */

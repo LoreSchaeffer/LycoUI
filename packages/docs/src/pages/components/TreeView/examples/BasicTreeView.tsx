@@ -6,51 +6,28 @@ export const description = 'A simple folder/file explorer demonstrating infinite
 export const order = 1;
 
 export const vanillaHtml = `
-<ul class="treeview" role="tree">
-  <li class="treeview-item" role="treeitem" aria-expanded="true" tabindex="0" id="src">
-    <div class="treeview-item-content">
-      <span class="treeview-icon treeview-icon-chevron">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6-6-6z" /></svg>
-      </span>
-      <span class="treeview-label">src</span>
-    </div>
-    <ul class="treeview-group" role="group">
-      <li class="treeview-item" role="treeitem" aria-expanded="false" tabindex="-1" id="components">
-        <div class="treeview-item-content">
-          <span class="treeview-icon treeview-icon-chevron">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6-6-6z" /></svg>
-          </span>
-          <span class="treeview-label">components</span>
-        </div>
+<ul data-lyco-treeview aria-label="Project files">
+  <li id="src" data-lyco-expanded>src
+    <ul>
+      <li id="components">components
+        <ul>
+          <li id="button">Button.tsx</li>
+          <li id="input">Input.tsx</li>
+        </ul>
       </li>
-      <li class="treeview-item" role="treeitem" tabindex="-1" id="index">
-        <div class="treeview-item-content">
-          <span class="treeview-icon"></span>
-          <span class="treeview-label">index.ts</span>
-        </div>
-      </li>
+      <li id="index">index.ts</li>
     </ul>
   </li>
-  <li class="treeview-item" role="treeitem" aria-expanded="false" tabindex="-1" id="public">
-    <div class="treeview-item-content">
-      <span class="treeview-icon treeview-icon-chevron">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6-6-6z" /></svg>
-      </span>
-      <span class="treeview-label">public</span>
-    </div>
+  <li id="public">public
+    <ul><li id="favicon">favicon.ico</li></ul>
   </li>
-  <li class="treeview-item" role="treeitem" tabindex="-1" id="package">
-    <div class="treeview-item-content">
-      <span class="treeview-icon"></span>
-      <span class="treeview-label">package.json</span>
-    </div>
-  </li>
+  <li id="package">package.json</li>
 </ul>
 `;
 
 const BasicTreeView = () => {
     return (
-        <TreeView style={{maxWidth: '300px'}}>
+        <TreeView aria-label="Project files" style={{maxWidth: '300px'}}>
             <TreeItem id="src" label="src" defaultExpanded>
                 <TreeItem id="components" label="components">
                     <TreeItem id="button" label="Button.tsx"/>

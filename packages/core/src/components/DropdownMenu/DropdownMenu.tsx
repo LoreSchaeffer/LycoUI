@@ -1,8 +1,9 @@
 import './DropdownMenu.scss';
-import React, {forwardRef, useCallback, useId, useRef} from 'react';
-import {DropdownMenuContext} from './DropdownMenuContext';
+import React, {forwardRef, useCallback, useId, useRef, useState} from 'react';
+import {DropdownMenuContext, DropdownMenuNavigationContext, useDropdownMenuContext, useDropdownMenuNavigation} from './DropdownMenuContext';
 import {useControllableState} from '../../hooks/useControllableState';
 import {classContract} from '../../styles/class-contract';
+import {focusMenuTrigger, MenuTree} from '../../primitives/Menu/menu-surface';
 
 /**
  * Props for the DropdownMenu component.
@@ -19,6 +20,10 @@ export interface DropdownMenuProps {
  */
 export const DropdownMenu: React.FC<DropdownMenuProps> = ({children, isOpen: controlledIsOpen, onOpenChange}) => {
     const triggerRef = useRef<HTMLButtonElement>(null);
+    const surfaceRef = useRef<HTMLDivElement>(null);
+    const focusLast = useRef(false);
+    const [tree] = useState(() => new MenuTree());
+    const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
     const menuId = `lyco-dropdown-${useId().replace(/:/g, '')}`;
     const [isOpen, setIsOpen] = useControllableState({
         value: controlledIsOpen,
@@ -28,14 +33,16 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({children, isOpen: con
 
     const closeMenu = useCallback((returnFocus = true) => {
         setIsOpen(false);
-        if (returnFocus) triggerRef.current?.focus();
+        if (returnFocus && triggerRef.current) focusMenuTrigger(triggerRef.current);
     }, [setIsOpen]);
 
     return (
         <DropdownMenuContext.Provider value={{isOpen, menuId, setIsOpen, closeMenu, triggerRef}}>
-            <div className={classContract.dropdown.root}>
-                {children}
-            </div>
+            <DropdownMenuNavigationContext.Provider value={{tree, surfaceRef, focusLast, rootElement}}>
+                <div className={classContract.dropdown.root} ref={setRootElement}>
+                    {children}
+                </div>
+            </DropdownMenuNavigationContext.Provider>
         </DropdownMenuContext.Provider>
     );
 };
@@ -54,11 +61,9 @@ export interface DropdownMenuTriggerProps extends React.ButtonHTMLAttributes<HTM
  * A UI component for LycoUI.
  */
 export const DropdownMenuTrigger = forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(
-    ({children, asChild, onClick, className = '', ...props}, ref) => {
-        const context = React.useContext(DropdownMenuContext);
-        if (!context) throw new Error('DropdownMenuTrigger must be used within DropdownMenu');
-
-        const {isOpen, menuId, setIsOpen, triggerRef} = context;
+    ({children, asChild, onClick, onKeyDown, className = '', ...props}, ref) => {
+        const {isOpen, menuId, setIsOpen, triggerRef} = useDropdownMenuContext();
+        const {tree, surfaceRef, focusLast} = useDropdownMenuNavigation(triggerRef);
 
         const handleRef = (node: HTMLButtonElement) => {
             triggerRef.current = node;
@@ -70,8 +75,26 @@ export const DropdownMenuTrigger = forwardRef<HTMLButtonElement, DropdownMenuTri
         };
 
         const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-            setIsOpen(!isOpen);
             onClick?.(e);
+            if (e.defaultPrevented) return;
+            if (e.currentTarget.matches('a[href]')) e.preventDefault();
+            focusLast.current = false;
+            setIsOpen(!isOpen);
+        };
+
+        const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+            onKeyDown?.(e);
+            if (e.defaultPrevented) return;
+            if (!e.currentTarget.matches('button, input') && (e.key === ' ' || (e.key === 'Enter' && !e.currentTarget.matches('a[href]')))) {
+                e.preventDefault();
+                e.currentTarget.click();
+                return;
+            }
+            if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+            e.preventDefault();
+            focusLast.current = e.key === 'ArrowUp';
+            if (surfaceRef.current) tree.edge(surfaceRef.current, focusLast.current);
+            else setIsOpen(true);
         };
 
         if (asChild) {
@@ -83,9 +106,10 @@ export const DropdownMenuTrigger = forwardRef<HTMLButtonElement, DropdownMenuTri
             const child = children as React.ReactElement<React.HTMLAttributes<HTMLElement> & { ref?: React.Ref<HTMLElement> }>;
 
             return React.cloneElement(child, {
+                ...props,
                 ref: (node: HTMLElement) => {
                     handleRef(node as HTMLButtonElement);
-                    const childRef = (child as unknown as { ref?: React.Ref<HTMLElement> }).ref;
+                    const childRef = child.props.ref;
                     if (typeof childRef === 'function') {
                         childRef(node);
                     } else if (childRef) {
@@ -93,12 +117,13 @@ export const DropdownMenuTrigger = forwardRef<HTMLButtonElement, DropdownMenuTri
                     }
                 },
                 onClick: (e: React.MouseEvent<HTMLElement>) => {
+                    child.props.onClick?.(e);
                     handleClick(e as unknown as React.MouseEvent<HTMLButtonElement>);
-                    if (child.props.onClick) {
-                        child.props.onClick(e);
-                    }
                 },
-                ...props,
+                onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+                    child.props.onKeyDown?.(e);
+                    handleKeyDown(e as unknown as React.KeyboardEvent<HTMLButtonElement>);
+                },
                 'aria-haspopup': 'menu',
                 'aria-expanded': isOpen,
                 'aria-controls': menuId
@@ -108,12 +133,14 @@ export const DropdownMenuTrigger = forwardRef<HTMLButtonElement, DropdownMenuTri
         return (
             <button
                 ref={handleRef}
+                type="button"
                 className={`${classContract.dropdown.trigger} ${isOpen ? 'is-open' : ''} ${className}`}
                 {...props}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 aria-controls={menuId}
                 onClick={handleClick}
+                onKeyDown={handleKeyDown}
             >
                 {children}
             </button>
@@ -137,7 +164,7 @@ export interface DropdownMenuItemProps extends React.ButtonHTMLAttributes<HTMLBu
  * A UI component for LycoUI.
  */
 export const DropdownMenuItem = forwardRef<HTMLButtonElement, DropdownMenuItemProps>(
-    ({children, disabled = false, destructive = false, className = '', onClick, onKeyDown, ...props}, ref) => {
+    ({children, disabled = false, destructive = false, className = '', onClick, ...props}, ref) => {
         const context = React.useContext(DropdownMenuContext);
         if (!context) throw new Error('DropdownMenuItem must be used within DropdownMenu');
 
@@ -149,16 +176,7 @@ export const DropdownMenuItem = forwardRef<HTMLButtonElement, DropdownMenuItemPr
                 return;
             }
             onClick?.(e);
-            closeMenu();
-        };
-
-        const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-            if (disabled) return;
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleClick(e as unknown as React.MouseEvent<HTMLButtonElement>);
-            }
-            onKeyDown?.(e);
+            if (!e.defaultPrevented) closeMenu();
         };
 
         return (
@@ -166,12 +184,11 @@ export const DropdownMenuItem = forwardRef<HTMLButtonElement, DropdownMenuItemPr
                 ref={ref}
                 type="button"
                 role="menuitem"
-                tabIndex={disabled ? -1 : 0}
+                tabIndex={-1}
                 aria-disabled={disabled}
                 disabled={disabled}
                 className={`${classContract.dropdown.item} ${disabled ? 'is-disabled' : ''} ${destructive ? 'dropdown-item-destructive' : ''} ${className}`}
                 onClick={handleClick}
-                onKeyDown={handleKeyDown}
                 {...props}
             >
                 {children}

@@ -20,3 +20,11 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sidebar.sidebar-overlay,
+  .sidebar-backdrop,
+  .sidebar .sidebar-dropdown-menu-wrapper {
+    transition: none;
+  }
+}
+

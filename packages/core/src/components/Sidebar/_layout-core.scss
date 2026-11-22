@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 @use "../../styles/tokens/breakpoints" as *;
 .sidebar {
   // Variables
@@ -14,6 +15,7 @@
   flex-direction: column;
   width: var(--sidebar-width);
   height: 100vh;
+  height: 100dvh;
   background-color: var(--sidebar-bg);
   color: var(--sidebar-text);
   border-right: 1px solid var(--sidebar-border);
@@ -29,19 +31,25 @@
     z-index: var(--z-index-sticky, 1020);
   }
 
-  &-overlay,
   &-overlay {
     position: fixed;
     top: 0;
     left: 0;
-    height: 100%;
+    max-width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     z-index: var(--z-index-modal, 1050);
     transform: translateX(-100%);
+    visibility: hidden;
     box-shadow: var(--shadow-xl);
-    transition: transform var(--duration-normal) var(--ease-out);
+    transition: transform var(--duration-normal) var(--ease-out), visibility 0s var(--duration-normal);
 
     &.is-open {
-      transform: translateX(0);
+      transform: none;
+      visibility: visible;
+      transition-delay: 0s;
     }
   }
 
@@ -54,7 +62,7 @@
     width: var(--sidebar-mini-width) !important; // override any inline width set by resizer
 
     .sidebar-resizer,
-    .sidebar-resizer {
+    [data-lyco-sidebar-resizer] {
       display: none;
     }
 
@@ -128,7 +136,9 @@
   &-content,
   &-content {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--spacing-4);
   }
 
@@ -143,18 +153,29 @@
 
   // Resizer
   &-resizer,
-  &-resizer {
+  [data-lyco-sidebar-resizer] {
     position: absolute;
     top: 0;
     right: calc(var(--spacing-1, 4px) * -1);
     width: var(--spacing-2, 8px);
     height: 100%;
     cursor: ew-resize;
+    touch-action: none;
     z-index: var(--z-base, 10);
     transition: background-color var(--duration-fast) var(--ease-default);
 
-    &:hover, &:active {
-      background-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+    &:hover, &:active, &:focus-visible {
+      @include compatibility.color-mix(background-color, var(--color-primary-dim), color-mix(in srgb, var(--color-primary) 50%, transparent));
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      right: 0;
+      width: var(--spacing-6, 1.5rem);
     }
   }
 
@@ -206,7 +227,7 @@
     }
 
     &.is-active {
-      background-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+      @include compatibility.color-mix(background-color, rgba(255, 255, 255, 0.05), color-mix(in srgb, var(--color-text-primary) 5%, transparent));
       color: var(--color-text-primary);
       font-weight: var(--font-weight-semibold);
 

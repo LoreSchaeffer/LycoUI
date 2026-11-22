@@ -1,0 +1,97 @@
+@use "sass:color";
+@use "sass:list";
+@use "sass:map";
+@use "sass:math";
+@use "./colors";
+
+$semantic-variants: (
+  'primary': 'blue',
+  'secondary': 'neutral',
+  'success': 'green',
+  'warning': 'amber',
+  'danger': 'red',
+  'info': 'cyan'
+);
+
+$variants: ('white': 'white');
+@each $name, $scale in colors.$semantic-colors {
+  $variants: map.set($variants, $name, $name);
+}
+$variants: map.merge($variants, $semantic-variants);
+$variants: map.set($variants, 'neutral', 'neutral');
+
+@function palette-color($palette, $step: 500, $theme: 'slate') {
+  @if $palette == 'white' { @return #fff; }
+  @if $palette == 'neutral' { @return map.get(colors.$neutral-scales, $theme, $step); }
+  @return map.get(colors.$semantic-colors, $palette, $step);
+}
+
+@function token($name) {
+  @if $name == 'white' { @return var(--color-white, var(--white, #fff)); }
+  @if $name == 'neutral' { $name: 'secondary'; }
+  @return var(--#{$name}-500, var(--color-#{$name}, var(--color-primary)));
+}
+
+@function dim-token($name) {
+  @if $name == 'white' { @return rgba(255, 255, 255, .15); }
+  @if $name == 'neutral' { $name: 'secondary'; }
+  @if map.has-key($semantic-variants, $name) {
+    @return var(--color-#{$name}-dim, var(--surface-elevated));
+  }
+  @return var(--#{$name}-dim, var(--surface-elevated));
+}
+
+@function linear-channel($channel) {
+  $channel: math.div($channel, 255);
+  @if $channel <= 0.04045 { @return math.div($channel, 12.92); }
+  @return math.pow(math.div($channel + 0.055, 1.055), 2.4);
+}
+
+@function luminance($value) {
+  @return 0.2126 * linear-channel(color.channel($value, 'red', $space: rgb))
+    + 0.7152 * linear-channel(color.channel($value, 'green', $space: rgb))
+    + 0.0722 * linear-channel(color.channel($value, 'blue', $space: rgb));
+}
+
+@function contrast($a, $b) {
+  $a: luminance($a) + 0.05;
+  $b: luminance($b) + 0.05;
+  @return math.div(math.max($a, $b), math.min($a, $b));
+}
+
+@function foreground($background) {
+  @if contrast(white, $background) >= contrast(black, $background) { @return white; }
+  @return black;
+}
+
+@function mix($foreground, $background, $weight) {
+  @return color.mix($foreground, $background, $weight: $weight, $method: rgb);
+}
+
+@function selectors($prefix) {
+  $selectors: ();
+  @each $name, $palette in $variants {
+    $selectors: list.append($selectors, ".#{$prefix}-#{$name}", comma);
+  }
+  @return $selectors;
+}
+
+@mixin modifiers($prefix, $base, $on-base: null, $dim: null) {
+  @each $name, $palette in $variants {
+    .#{$prefix}-#{$name} {
+      #{$base}: #{token($name)};
+      @if $on-base { #{$on-base}: #{foreground(palette-color($palette))}; }
+      @if $dim { #{$dim}: #{dim-token($name)}; }
+    }
+  }
+
+  @if $on-base {
+    @each $theme, $scale in colors.$neutral-scales {
+      @if $theme != 'slate' {
+        html[data-theme='#{$theme}'] :is(.#{$prefix}-secondary, .#{$prefix}-neutral) {
+          #{$on-base}: #{foreground(palette-color('neutral', 500, $theme))};
+        }
+      }
+    }
+  }
+}

@@ -3,13 +3,14 @@ import {createPortal} from 'react-dom';
 import {openModalLayer} from '../../interaction/modal-layer';
 import {useFocusTrap} from '../../hooks/useFocusTrap';
 import './Modal.scss';
+import {observeModalLabels} from './modal-accessibility';
 import {ModalBody, ModalFooter, ModalHeader, ModalTitle} from './ModalRegions';
 export type {ModalBodyProps, ModalFooterProps, ModalHeaderProps, ModalTitleProps} from './ModalRegions';
 
 /**
  * Props for the Modal component.
  */
-export interface ModalProps {
+export interface ModalProps extends Pick<React.AriaAttributes, 'aria-label' | 'aria-labelledby' | 'aria-describedby'> {
     /** Whether the modal is open */
     isOpen: boolean;
     /** Callback fired when the modal requests to be closed (e.g. Esc key or backdrop click) */
@@ -48,36 +49,31 @@ export const ModalBase = React.forwardRef<HTMLDialogElement, ModalProps>(({
                                                                               className = '',
                                                                               id,
                                                                               role = 'dialog',
+                                                                              'aria-label': ariaLabel,
+                                                                              'aria-labelledby': ariaLabelledBy,
+                                                                              'aria-describedby': ariaDescribedBy,
                                                                               closeOnOverlayClick = true,
                                                                               closeOnEscape = true
                                                                           }, ref) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
-    const previouslyFocusedElement = useRef<HTMLElement | null>(null);
-    useImperativeHandle(ref, () => dialogRef.current as HTMLDialogElement, []);
+    useImperativeHandle(ref, () => dialogRef.current as HTMLDialogElement, [isOpen]);
     useFocusTrap(dialogRef, isOpen);
 
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!isOpen || !dialog) return;
-        previouslyFocusedElement.current = document.activeElement as HTMLElement;
+        const previouslyFocusedElement = dialog.ownerDocument.activeElement;
+        const releaseLabels = observeModalLabels(dialog);
         return openModalLayer({
             root: dialog,
-            returnFocus: previouslyFocusedElement.current ?? undefined,
+            returnFocus: previouslyFocusedElement instanceof HTMLElement ? previouslyFocusedElement : undefined,
             onOpen: () => document.body.classList.add('modal-open'),
-            onClose: () => document.body.classList.remove('modal-open')
+            onClose: () => {
+                releaseLabels();
+                document.body.classList.remove('modal-open');
+            }
         });
     }, [isOpen]);
-
-    useEffect(() => {
-        if (!isOpen || !closeOnEscape) return;
-        const dialog = dialogRef.current;
-        if (!dialog) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onClose();
-        };
-        dialog.addEventListener('keydown', onKeyDown);
-        return () => dialog.removeEventListener('keydown', onKeyDown);
-    }, [closeOnEscape, isOpen, onClose]);
 
     const handleBackdropClick = React.useCallback((e: React.MouseEvent<HTMLDialogElement>) => {
         if (closeOnOverlayClick && e.target === e.currentTarget) {
@@ -93,10 +89,19 @@ export const ModalBase = React.forwardRef<HTMLDialogElement, ModalProps>(({
             id={id}
             role={role}
             aria-modal="true"
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
+            aria-describedby={ariaDescribedBy}
             tabIndex={-1}
             onCancel={(event) => {
                 event.preventDefault();
                 if (closeOnEscape) onClose();
+            }}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape' && closeOnEscape && typeof event.currentTarget.showModal !== 'function') {
+                    event.preventDefault();
+                    onClose();
+                }
             }}
             onClick={handleBackdropClick}
             ref={dialogRef}

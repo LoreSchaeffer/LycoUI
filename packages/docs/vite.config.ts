@@ -1,16 +1,10 @@
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
-import {resolve} from 'path';
+import {resolve} from 'node:path';
+import {previewAssetsPlugin} from './preview-assets-plugin.ts';
 
 export default defineConfig({
-    plugins: [react()],
-    resolve: {
-        alias: {
-            '@loreschaeffer/lyco-ui/style.css': resolve(__dirname, '../core/src/styles/global.scss'),
-            '@loreschaeffer/lyco-ui/utilities.css': resolve(__dirname, '../core/src/styles/utilities.scss'),
-            '@loreschaeffer/lyco-ui': resolve(__dirname, '../core/src/index.ts')
-        }
-    },
+    plugins: [react(), previewAssetsPlugin(resolve(import.meta.dirname, '../core/dist'))],
     build: {
         outDir: 'dist',
         emptyOutDir: true

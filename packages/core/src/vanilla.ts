@@ -14,8 +14,15 @@ import {initLycoTextareas, LycoTextareaController} from './components/Textarea/T
 import {initLycoDatePickers, LycoDatePickerController} from './components/DatePicker/DatePicker.vanilla';
 import {initLycoTimePickers, LycoTimePickerController} from './components/DatePicker/TimePicker.vanilla';
 import {initLycoDateTimePickers, LycoDateTimePickerController} from './components/DatePicker/DateTimePicker.vanilla';
+import {initLycoColorPickers, LycoColorPickerController} from './components/ColorPicker/ColorPicker.vanilla';
+import {initLycoCheckboxes} from './components/Checkbox/Checkbox.vanilla';
 import {initLycoDataTables, LycoDataTableController} from './components/DataTable/DataTable.vanilla';
 import {initLycoCarousels, LycoCarouselController} from './components/Carousel/Carousel.vanilla';
+import {initLycoTreeViews, LycoTreeViewController} from './components/TreeView/TreeView.vanilla';
+import {initLycoCodes} from './components/Code/Code.vanilla';
+import {initLycoContextMenus, LycoContextMenuController} from './components/ContextMenu/ContextMenu.vanilla';
+import {initLycoDropdownMenus, LycoDropdownMenuController} from './components/DropdownMenu/DropdownMenu.vanilla';
+import {initLycoSidebars, LycoSidebarController} from './components/Sidebar/Sidebar.vanilla';
 import {destroyLycoUI, initLycoUI} from './vanilla/init';
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -50,10 +57,24 @@ export {
     LycoTimePickerController,
     initLycoDateTimePickers,
     LycoDateTimePickerController,
+    initLycoColorPickers,
+    LycoColorPickerController,
+    initLycoCheckboxes,
     initLycoDataTables,
     LycoDataTableController,
     initLycoCarousels,
     LycoCarouselController,
+    initLycoTreeViews,
+    LycoTreeViewController,
+    initLycoCodes,
+    initLycoContextMenus,
+    LycoContextMenuController,
+    initLycoDropdownMenus,
+    LycoDropdownMenuController,
+    initLycoSidebars,
+    LycoSidebarController,
     initLycoUI,
     destroyLycoUI
 };
+
+export type {MenuSelectionDetail} from './components/ContextMenu/ContextMenu.vanilla';

@@ -17,7 +17,7 @@ export interface CodeProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange'>
     defaultCode?: string;
     /** Language of the code */
     language?: string;
-    /** Theme to use for syntax highlighting (requires shiki) */
+    /** Theme to use for syntax highlighting. */
     theme?: string;
     /** Whether the code is editable (only for block level) */
     editable?: boolean;
@@ -124,7 +124,7 @@ export const Code = memo(forwardRef<HTMLElement, CodeProps>((
     }, [currentCode, fileName, internalLang]);
 
     const handleScroll = useCallback((e: UIEvent<HTMLTextAreaElement>) => {
-        const pre = e.currentTarget.nextElementSibling as HTMLPreElement | null;
+        const pre = e.currentTarget.nextElementSibling?.querySelector('pre');
         if (pre) {
             pre.scrollTop = e.currentTarget.scrollTop;
             pre.scrollLeft = e.currentTarget.scrollLeft;
@@ -155,6 +155,7 @@ export const Code = memo(forwardRef<HTMLElement, CodeProps>((
                 className
             )}
             data-language={internalLang}
+            data-lyco-react
             style={{'--lyco-code-tab-size': tabSize, ...props.style} as React.CSSProperties}
             {...props}
         >

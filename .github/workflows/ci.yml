@@ -1,0 +1,68 @@
+name: Verify Lyco UI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit -- --pool=vmThreads --maxWorkers=2 --testTimeout=20000
+      - run: npm run test:package
+      - run: npm run build -w lyco-ui-docs
+
+  parity:
+    runs-on: ubuntu-latest
+    env:
+      LYCO_TEST_DOCS: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:parity -- --project=${{ matrix.browser }} --workers=1
+
+  compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            engine: chromium
+            projects: --project=android-chromium
+          - os: macos-latest
+            engine: webkit
+            projects: --project=ios-webkit
+          - os: windows-2025
+            projects: --project=chrome --project=msedge
+    runs-on: ${{ matrix.os }}
+    env:
+      LYCO_TEST_BROWSER_CHANNELS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25'
+          cache: npm
+      - run: npm ci
+      - if: matrix.engine != ''
+        run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npm run test:parity -- tests/parity/compatibility.spec.ts ${{ matrix.projects }} --workers=1

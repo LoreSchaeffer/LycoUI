@@ -13,8 +13,11 @@ const DropdownMenuDoc: React.FC = () => {
     return (
         <DocTemplate
             title="Dropdown Menu"
-            description={<p>Displays a menu to the user—such as a set of actions or functions—triggered by a button.</p>}
-            a11yNotes={`Uses standard ARIA roles (menu, menuitem). Keyboard navigation (Arrow keys, Enter, Space, Escape) is fully supported.`}
+            description={<>
+                <p>Display a list of actions from a button.</p>
+                <p>In HTML, add <code>data-lyco-toggle="dropdown"</code> and set <code>data-lyco-target</code> to the selector of a menu or template. A submenu item uses <code>data-lyco-submenu</code>. Listen for <code>lyco:menu-select</code> on the trigger to receive the activated item and its <code>data-lyco-command</code> value.</p>
+            </>}
+            a11yNotes={`Arrow Down opens the menu at its first enabled item and Arrow Up opens it at its last. Use Left and Right for submenus, Enter or Space to activate, and Escape to return to the owning trigger. Tab closes the menu and continues through the page.`}
             exampleModules={exampleModules}
             rawSources={rawSources}
             apiConfig={apiConfig}

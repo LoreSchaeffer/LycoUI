@@ -1,4 +1,4 @@
-import {type CSSProperties, forwardRef, type HTMLAttributes, memo} from 'react';
+import {forwardRef, type HTMLAttributes, memo} from 'react';
 import clsx from 'clsx';
 import './Spinner.scss';
 import type {FullVariant, SizeVariant} from "../../types/types.ts";
@@ -52,14 +52,12 @@ export const Spinner = memo(forwardRef<HTMLSpanElement, SpinnerProps>((
             aria-label={ariaLabel}
             className={clsx(
                 'spinner',
+                `spinner-${variant}`,
                 type && `spinner-${type}`,
                 size && size !== 'md' && `spinner-${size}`,
                 className
             )}
-            style={{
-                '--spinner-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-                ...style
-            } as CSSProperties}
+            style={style}
             {...props}
         />
     );

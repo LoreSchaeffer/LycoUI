@@ -11,11 +11,11 @@ export const vanillaHtml = `
 <button class="btn btn-primary" data-lyco-toggle="modal" data-lyco-target="#largeModal">Large</button>
 
 <!-- Small Modal -->
-<div class="modal hidden" id="smallModal" tabindex="-1">
+<dialog class="modal" id="smallModal" aria-label="Small Modal">
     <div class="modal-dialog modal-dialog-sm modal-dialog-centered">
         <!-- content -->
     </div>
-</div>
+</dialog>
 `;
 
 export default function SizesExample() {

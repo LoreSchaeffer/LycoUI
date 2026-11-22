@@ -16,8 +16,7 @@ export class MenuController extends BaseController {
 
   public open(): void {
     if (!this.surface.hidden) return;
-    this.surface.hidden = false;
-    this.trigger.setAttribute('aria-expanded', 'true');
+    this.sync(true);
     this.releaseDismissal = createDismissableLayer({
       contains: (target) => this.trigger.contains(target) || this.surface.contains(target),
       onDismiss: () => this.close(),
@@ -27,8 +26,14 @@ export class MenuController extends BaseController {
   public close(): void {
     this.releaseDismissal?.();
     this.releaseDismissal = undefined;
-    this.surface.hidden = true;
-    this.trigger.setAttribute('aria-expanded', 'false');
+    this.sync(false);
+  }
+
+  private sync(open: boolean): void {
+    this.trigger.setAttribute('aria-expanded', String(open));
+    this.surface.classList.toggle('is-open', open);
+    this.surface.hidden = !open;
+    this.surface.toggleAttribute('inert', !open);
   }
 
   public toggle(): void {

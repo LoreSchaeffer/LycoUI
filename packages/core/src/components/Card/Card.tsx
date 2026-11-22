@@ -1,5 +1,5 @@
 import './Card.scss';
-import {type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode} from 'react';
+import {forwardRef, type HTMLAttributes, type ReactNode} from 'react';
 import clsx from 'clsx';
 import type {FullVariant} from '../../types/types.ts';
 
@@ -61,15 +61,13 @@ const CardRoot = forwardRef<HTMLDivElement, CardProps>((
                 interactive && 'card-interactive',
                 isColored && [
                     'card-variant',
+                    `card-${variant}`,
                     isDim ? 'card-dim' : 'card-solid'
                 ],
                 (isFlat || flat) && 'card-flat',
                 className
             )}
-            style={isColored ? {
-                '--card-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-                ...style
-            } as CSSProperties : style}
+            style={style}
             {...props}
         >
             {children}

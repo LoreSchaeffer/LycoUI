@@ -1,6 +1,8 @@
 @use "sass:map";
+@use "sass:color";
 // @use "fonts";
 @use "tokens/colors" as colors;
+@use "tokens/color-variants" as variants;
 @use "tokens/elevations" as elevations;
 @use "tokens/motion" as motion;
 @use "tokens/radii" as radius;
@@ -9,6 +11,7 @@
 @use "tokens/surfaces" as surface;
 @use "tokens/typography" as typo;
 @use "tokens/breakpoints" as bp;
+@use "tokens/compatibility";
 
 @mixin emit-neutral-scale($theme) {
   $scale: map.get(colors.$neutral-scales, $theme);
@@ -16,6 +19,9 @@
   @each $step, $neutral in $scale {
     --neutral-#{$step}: #{$neutral};
   }
+
+  --neutral-dim-srgb: #{color.change(map.get($scale, 400), $alpha: 0.15)};
+  --surface-active-srgb: #{color.mix(map.get($scale, 950), #000, $weight: 96%, $method: rgb)};
 }
 
 // ========================================================================== 
@@ -67,41 +73,27 @@
   --black: #000000;
 
   // Brand Palette
-  --color-primary: var(--blue-500);
-  --color-primary-hover: var(--blue-400);
-  --color-primary-active: var(--blue-600);
-  --color-primary-dim: var(--blue-dim);
-
-  --color-secondary: var(--neutral-500);
-  --color-secondary-hover: var(--neutral-400);
-  --color-secondary-active: var(--neutral-700);
-  --color-secondary-dim: color-mix(in srgb, var(--neutral-400) 15%, transparent);
-
-  --color-success: var(--green-500);
-  --color-success-hover: var(--green-400);
-  --color-success-active: var(--green-600);
-  --color-success-dim: var(--green-dim);
-
-  --color-warning: var(--amber-500);
-  --color-warning-hover: var(--amber-400);
-  --color-warning-active: var(--amber-600);
-  --color-warning-dim: var(--amber-dim);
-
-  --color-danger: var(--red-500);
-  --color-danger-hover: var(--red-400);
-  --color-danger-active: var(--red-600);
-  --color-danger-dim: var(--red-dim);
-
-  --color-info: var(--cyan-500);
-  --color-info-hover: var(--cyan-400);
-  --color-info-active: var(--cyan-600);
-  --color-info-dim: var(--cyan-dim);
+  @each $name, $palette in variants.$semantic-variants {
+    --color-#{$name}: var(--#{$palette}-500);
+    --color-#{$name}-hover: var(--#{$palette}-400);
+    @if $name == 'secondary' {
+      --color-secondary-active: var(--neutral-700);
+      @include compatibility.color-mix(--color-secondary-dim, var(--neutral-dim-srgb), color-mix(in srgb, var(--neutral-400) 15%, transparent));
+    } @else {
+      --color-#{$name}-active: var(--#{$palette}-600);
+      --color-#{$name}-dim: var(--#{$palette}-dim);
+    }
+  }
 
   // ==========================================================================
   // SURFACES
   // ==========================================================================
   @each $name, $value in surface.$surface-treatments {
-    --surface-#{$name}: #{$value};
+    @if $name == 'active' {
+      @include compatibility.color-mix(--surface-active, var(--surface-active-srgb), $value);
+    } @else {
+      --surface-#{$name}: #{$value};
+    }
   }
 
   // ==========================================================================
@@ -157,7 +149,10 @@
   }
 
   @each $name, $value in shadow.$glow-steps {
-    --glow-#{$name}: #{$value};
+    --glow-#{$name}: radial-gradient(circle at 50% 50%, var(--color-#{$name}-dim) 0%, transparent 60%);
+    @supports (color: color-mix(in oklch, red, blue)) {
+      --glow-#{$name}: #{$value};
+    }
   }
 }
 

@@ -1,3 +1,5 @@
+@use "../../styles/tokens/color-variants" as variants;
+
 .spinner {
   display: inline-flex;
   align-items: center;
@@ -41,6 +43,8 @@
     animation: spinner-grow var(--duration-slower, 1s) var(--ease-default) infinite;
   }
 }
+
+@include variants.modifiers('spinner', '--spinner-color-base');
 
 // ==========================================================================
 // KEYFRAMES

@@ -1,10 +1,14 @@
+import {BaseController} from '../../vanilla/BaseController';
+import {controllerRegistry} from '../../vanilla/controller-registry';
+import {elementsInRoot, preserveDomAttributes} from '../../vanilla/scoped-dom';
+
 interface LycoImageViewerElement extends HTMLElement {
     lycoImageViewer?: LycoImageViewerController;
     lycoModal?: {hide(): void};
 }
 
 export function initLycoImageViewers(root: ParentNode = document): void {
-    const viewers = root.querySelectorAll<HTMLElement>('.image-viewer');
+    const viewers = elementsInRoot(root, '.image-viewer');
     viewers.forEach(viewer => {
         if (!controllerRegistry.get(viewer, 'gallery')) {
             const controller = new LycoImageViewerController(viewer);
@@ -41,7 +45,6 @@ export class LycoImageViewerController extends BaseController {
     private readonly _onNextClick: (e: MouseEvent) => void;
     private readonly _onBackdropClick: (e: MouseEvent) => void;
     private readonly _thumbnailListeners: ((e: MouseEvent) => void)[] = [];
-    private readonly observer: MutationObserver;
 
     constructor(viewerElement: HTMLElement) {
         super();
@@ -53,6 +56,11 @@ export class LycoImageViewerController extends BaseController {
         this.prevBtn = this.viewer.querySelector('.image-viewer-nav-prev');
         this.nextBtn = this.viewer.querySelector('.image-viewer-nav-next');
         this.thumbnails = Array.from(this.viewer.querySelectorAll('.image-viewer-thumbnail'));
+        if (this.wrapper) this.addCleanup(preserveDomAttributes(this.wrapper, ['style']));
+        if (this.mainImage) this.addCleanup(preserveDomAttributes(this.mainImage, ['src']));
+        if (this.prevBtn) this.addCleanup(preserveDomAttributes(this.prevBtn, ['style', 'disabled']));
+        if (this.nextBtn) this.addCleanup(preserveDomAttributes(this.nextBtn, ['style', 'disabled']));
+        this.thumbnails.forEach(thumb => this.addCleanup(preserveDomAttributes(thumb, ['class', 'aria-selected', 'aria-pressed'])));
 
         this._onWheel = (e: WheelEvent) => this.handleWheel(e);
         this._onPointerDown = (e: PointerEvent) => this.handlePointerDown(e);
@@ -80,7 +88,8 @@ export class LycoImageViewerController extends BaseController {
 
         this.bindEvents();
 
-        this.observer = new MutationObserver((mutations) => {
+        const Observer = this.viewer.ownerDocument.defaultView?.MutationObserver;
+        const observer = Observer && new Observer((mutations) => {
             mutations.forEach((mutation) => {
                 if (mutation.attributeName === 'style' || mutation.attributeName === 'class') {
                     if (this.viewer.style.display === 'none' || this.viewer.classList.contains('hidden')) {
@@ -89,8 +98,8 @@ export class LycoImageViewerController extends BaseController {
                 }
             });
         });
-        this.observer.observe(this.viewer, {attributes: true});
-        this.addCleanup(() => this.observer.disconnect());
+        observer?.observe(this.viewer, {attributes: true});
+        this.addCleanup(() => observer?.disconnect());
 
         this.updateGalleryState();
     }
@@ -225,8 +234,6 @@ export class LycoImageViewerController extends BaseController {
         delete (this.viewer as LycoImageViewerElement).lycoImageViewer;
     }
 }
-import {BaseController} from '../../vanilla/BaseController';
-import {controllerRegistry} from '../../vanilla/controller-registry';
 
 
 

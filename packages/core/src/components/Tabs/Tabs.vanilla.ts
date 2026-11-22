@@ -1,137 +1,96 @@
-import {handleListKeyboardNav} from '../../utils/keyboard';
 import {setAriaSelected} from '../../utils/aria';
+import {handleListKeyboardNav} from '../../utils/keyboard';
+import {BaseController} from '../../vanilla/BaseController';
+import {controllerRegistry} from '../../vanilla/controller-registry';
+import {elementsInRoot, isElementNode, preserveDomAttributes} from '../../vanilla/scoped-dom';
 
-/**
- * Controller for the Vanilla JS Tabs component.
- * Manages WAI-ARIA states and keyboard navigation.
- */
-export class TabsController {
-    private element: HTMLElement;
-    private triggers: NodeListOf<HTMLButtonElement>;
-    private contents: NodeListOf<HTMLElement>;
-    private boundHandleClick: (e: MouseEvent) => void;
-    private boundHandleKeyDown: (e: KeyboardEvent) => void;
+const selector = '.tabs';
+const tabSelector = '[data-lyco-tab-value][role="tab"]';
 
-    /**
-     * Initializes the Tabs controller.
-     * @param element - The root DOM element containing the tabs.
-     */
+export class TabsController extends BaseController {
+    private readonly element: HTMLElement;
+    private readonly triggers: HTMLButtonElement[];
+    private readonly contents: HTMLElement[];
+
     constructor(element: HTMLElement) {
+        super();
         this.element = element;
-        this.triggers = this.element.querySelectorAll('[data-lyco-tab-value][role="tab"]');
-        this.contents = this.element.querySelectorAll('[data-lyco-tab-value][role="tabpanel"]');
-        this.boundHandleClick = this.handleClick.bind(this);
-        this.boundHandleKeyDown = this.handleKeyDown.bind(this);
-
-        if (this.element.dataset.lycoInitialized === 'true') return;
+        const owned = <T extends HTMLElement>(selector: string) =>
+            [...element.querySelectorAll<T>(selector)].filter(item => item.closest('.tabs') === element);
+        this.triggers = owned<HTMLButtonElement>(tabSelector);
+        this.contents = owned('[data-lyco-tab-value][role="tabpanel"]');
+        if (controllerRegistry.get(element, 'tabs')) return;
 
         this.init();
+        controllerRegistry.register(element, 'tabs', this);
+        element.dataset.lycoInitialized = 'true';
     }
 
-    /**
-     * Binds event listeners and sets initial states.
-     */
-    private init() {
-        const activeTrigger = Array.from(this.triggers).find(t => t.classList.contains('is-active') && !t.disabled && !t.classList.contains('is-disabled')) || Array.from(this.triggers).find(t => !t.disabled && !t.classList.contains('is-disabled'));
-        const activeValue = activeTrigger ? activeTrigger.dataset.lycoTabValue : null;
+    private init(): void {
+        const enabled = this.triggers.filter(trigger => !trigger.disabled && !trigger.classList.contains('is-disabled'));
+        const active = enabled.find(trigger => trigger.classList.contains('is-active')) ?? enabled[0];
+        const idPrefix = `lyco-tabs-${Math.random().toString(36).slice(2, 11)}`;
 
-        const idPrefix = `lyco-tabs-${Math.random().toString(36).substr(2, 9)}`;
-
+        this.triggers.forEach(trigger => {
+            this.addCleanup(preserveDomAttributes(trigger, ['id', 'aria-controls', 'aria-selected', 'tabindex', 'class']));
+        });
+        this.contents.forEach(content => {
+            this.addCleanup(preserveDomAttributes(content, ['id', 'aria-labelledby', 'aria-hidden', 'hidden', 'style']));
+        });
         this.triggers.forEach(trigger => {
             const value = trigger.dataset.lycoTabValue;
             if (!value) return;
-
-            if (!trigger.id) trigger.id = `${idPrefix}-tab-${value}`;
-            if (!trigger.hasAttribute('aria-controls')) trigger.setAttribute('aria-controls', `${idPrefix}-panel-${value}`);
-            trigger.tabIndex = trigger === activeTrigger ? 0 : -1;
-
-            trigger.addEventListener('click', this.boundHandleClick);
-        });
-
-        this.contents.forEach(content => {
-            const value = content.dataset.lycoTabValue;
-            if (!value) return;
-
-            if (!content.id) content.id = `${idPrefix}-panel-${value}`;
-            if (!content.hasAttribute('aria-labelledby')) content.setAttribute('aria-labelledby', `${idPrefix}-tab-${value}`);
-
-            if (value !== activeValue) {
-                content.style.display = 'none';
-                content.hidden = true;
-                content.setAttribute('aria-hidden', 'true');
-            } else {
-                content.removeAttribute('aria-hidden');
-                content.hidden = false;
+            const panel = this.contents.find(content => content.dataset.lycoTabValue === value);
+            trigger.id ||= `${idPrefix}-tab-${value}`;
+            if (panel) {
+                panel.id ||= trigger.getAttribute('aria-controls') || `${idPrefix}-panel-${value}`;
+                if (!trigger.hasAttribute('aria-controls')) trigger.setAttribute('aria-controls', panel.id);
+                if (!panel.hasAttribute('aria-labelledby')) panel.setAttribute('aria-labelledby', trigger.id);
             }
+            this.listen(trigger, 'click', () => this.activate(trigger));
         });
+        this.activate(active);
 
-        this.element.addEventListener('keydown', this.boundHandleKeyDown);
-        this.element.dataset.lycoInitialized = 'true';
-    }
-
-    private handleKeyDown(e: KeyboardEvent) {
-        const list = e.target as HTMLElement;
-        if (!list.closest('.tabs-list')) return;
-
-        handleListKeyboardNav(
-            e,
-            this.element,
-            '[role="tab"]:not(.is-disabled):not(:disabled)',
-            true,
-            true,
-            (item) => item.click()
-        );
-    }
-
-    private handleClick(e: MouseEvent) {
-        const trigger = (e.target as HTMLElement).closest('[data-lyco-tab-value][role="tab"]') as HTMLButtonElement;
-        if (!trigger) return;
-
-        if (trigger.disabled || trigger.classList.contains('is-disabled')) return;
-
-        const eventValue = trigger.dataset.lycoTabValue;
-        if (!eventValue) return;
-
-        this.triggers.forEach(t => {
-            t.classList.remove('is-active');
-            setAriaSelected(t, false);
-            t.tabIndex = -1;
-        });
-
-        trigger.classList.add('is-active');
-        setAriaSelected(trigger, true);
-        trigger.tabIndex = 0;
-
-        this.contents.forEach(content => {
-            if (content.dataset.lycoTabValue === eventValue) {
-                content.style.display = '';
-                content.hidden = false;
-                content.removeAttribute('aria-hidden');
-            } else {
-                content.style.display = 'none';
-                content.hidden = true;
-                content.setAttribute('aria-hidden', 'true');
-            }
+        this.listen(this.element, 'keydown', event => {
+            if (!isElementNode(event.target) || event.target.closest('.tabs') !== this.element) return;
+            const list = event.target.closest<HTMLElement>('.tabs-list');
+            if (!list) return;
+            handleListKeyboardNav(event as KeyboardEvent, list,
+                `${tabSelector}:not(.is-disabled):not(:disabled)`, true, true,
+                item => this.activate(item as HTMLButtonElement));
         });
     }
 
-    /**
-     * Destroys the controller, removing all event listeners to prevent memory leaks.
-     */
-    public destroy() {
-        this.triggers.forEach(trigger => {
-            trigger.removeEventListener('click', this.boundHandleClick);
-        });
-        this.element.removeEventListener('keydown', this.boundHandleKeyDown);
-        delete this.element.dataset.lycoInitialized;
+    private activate(active: HTMLButtonElement | undefined): void {
+        if (active?.disabled || active?.classList.contains('is-disabled')) return;
+        for (const trigger of this.triggers) {
+            const selected = trigger === active;
+            trigger.classList.toggle('is-active', selected);
+            setAriaSelected(trigger, selected);
+            trigger.tabIndex = selected ? 0 : -1;
+        }
+        for (const content of this.contents) {
+            const selected = Boolean(active && content.dataset.lycoTabValue === active.dataset.lycoTabValue);
+            content.hidden = !selected;
+            content.style.display = selected ? '' : 'none';
+            if (selected) content.removeAttribute('aria-hidden');
+            else content.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    public override destroy(): void {
+        if (controllerRegistry.get(this.element, 'tabs') === this) {
+            controllerRegistry.unregister(this.element, 'tabs');
+        } else {
+            super.destroy();
+        }
     }
 }
 
-export const initTabs = () => {
-    const elements = document.querySelectorAll('.tabs:not([data-lyco-initialized])');
-    elements.forEach(element => {
-        new TabsController(element as HTMLElement);
-    });
+export const initTabs = (root: ParentNode = document): void => {
+    for (const element of elementsInRoot(root, selector)) {
+        if (!controllerRegistry.get(element, 'tabs')) new TabsController(element);
+    }
 };
 
 

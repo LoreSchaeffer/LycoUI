@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 .datepicker {
   &-calendar {
     width: 100%;
@@ -130,11 +131,11 @@
     }
 
     &:not(.is-disabled):not(.is-selected):hover {
-      background-color: color-mix(in srgb, var(--datepicker-color-base) 10%, transparent);
+      @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, var(--datepicker-color-base) 10%, transparent));
     }
 
     &.is-focused:not(.is-selected) {
-      background-color: color-mix(in srgb, var(--datepicker-color-base) 12%, transparent);
+      @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, var(--datepicker-color-base) 12%, transparent));
       box-shadow: inset 0 0 0 1px var(--datepicker-color-base);
     }
 

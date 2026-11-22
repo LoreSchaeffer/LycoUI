@@ -2,12 +2,12 @@ import {Sidebar} from '@loreschaeffer/lyco-ui';
 import React from 'react';
 
 export const title = 'Resizable Sidebar';
-export const description = <p>Adding the <code>resizable</code> prop allows users to drag the right edge of the sidebar to adjust its width. You can control the constraints using <code>minWidth</code> and <code>maxWidth</code>.</p>;
+export const description = <p>Enable <code>resizable</code> in React or add a <code>data-lyco-sidebar-resizer</code> handle in HTML. Drag it with a mouse, pen, or touch. When focused, Left and Right adjust the width, and Home and End move to its limits.</p>;
 export const order = 4;
 
 export const vanillaHtml = `
-<!-- In Vanilla JS, dragging the .sidebar-resizer updates --sidebar-width -->
-<aside class="sidebar sidebar-fixed" style="position: relative; height: 300px;">
+<aside id="resizable-sidebar" class="sidebar sidebar-fixed" data-default-width="256"
+       data-min-width="150" data-max-width="400" style="position: relative; height: 300px;">
   <div class="sidebar-content">
     <ul class="sidebar-nav">
       <li class="sidebar-item">
@@ -18,7 +18,7 @@ export const vanillaHtml = `
       </li>
     </ul>
   </div>
-  <div class="sidebar-resizer" aria-hidden="true"></div>
+  <div data-lyco-sidebar-resizer aria-label="Resize sidebar"></div>
 </aside>
 `;
 

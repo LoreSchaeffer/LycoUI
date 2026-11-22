@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Variant color parity</title>
+    </head>
+    <body>
+        <main id="variants" style="padding: 24px; background: var(--surface-floating); --duration-fast: 0s;">
+            <button type="button">Before button samples</button>
+            <section id="html-buttons"></section>
+            <section id="react-variants"></section>
+            <section id="html-variants">
+                <span class="badge badge-success" data-pair="badge">Success badge</span>
+                <div class="card card-primary card-solid" data-pair="card">Primary card</div>
+                <label class="checkbox checkbox-green"><input class="checkbox-input" type="checkbox" checked><span class="checkbox-control" data-pair="checkbox"></span>Green checkbox</label>
+                <label class="radio radio-success"><input class="radio-input" type="radio" checked><span class="radio-control" data-pair="radio"></span>Success radio</label>
+                <span class="spinner spinner-classic spinner-success" data-pair="spinner" role="status" aria-label="Loading"></span>
+                <div class="progress progress-success"><span class="progress-bar" data-pair="progress"></span></div>
+                <div class="progress"><span class="progress-bar" data-pair="progress-default"></span></div>
+                <table class="table"><tbody>
+                    <tr class="table-warning"><td data-pair="table-row">Warning row</td><td class="table-success" data-pair="table-cell">Success cell</td></tr>
+                </tbody></table>
+                <button class="btn btn-neutral" type="button">Legacy neutral</button>
+                <button class="btn btn-base" type="button">Legacy base</button>
+                <button class="btn btn-primary btn-outlined" type="button">Legacy outlined</button>
+            </section>
+        </main>
+        <script type="module" src="/variant-colors.tsx"></script>
+    </body>
+</html>

@@ -24,6 +24,10 @@
   overflow: hidden;
 }
 
+dialog.modal:not([open]) {
+  display: none;
+}
+
 .modal {
   position: fixed;
   top: 0;

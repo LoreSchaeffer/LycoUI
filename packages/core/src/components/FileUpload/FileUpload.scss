@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 // ==========================================================================
 // FILE UPLOAD (Dropzone)
 // ==========================================================================
@@ -36,7 +37,7 @@
   &.is-drag-active {
     border-style: solid;
     border-color: var(--fileupload-color-base);
-    background-color: color-mix(in srgb, var(--fileupload-color-base) 10%, var(--neutral-950, transparent));
+    @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, var(--fileupload-color-base) 10%, var(--neutral-950, transparent)));
   }
 
   // ==========================================================================

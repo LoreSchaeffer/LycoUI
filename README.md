@@ -96,11 +96,40 @@ No build steps required. Simply include the CSS and JS bundles, and use the prov
 |---------|----------|-------|
 | `react` | Yes (for React target) | `^19.0.0` |
 | `react-dom` | Yes (for React target) | `^19.0.0` |
-| `shiki` | Optional | Required only for the `<Code />` component syntax highlighting |
+| `shiki` | Optional | Enables additional bundled syntax languages for `<Code />` in module-bundled applications |
 
 ## 🤝 Contributing
 
 We welcome contributions! Please check our rules and architecture guidelines before submitting a PR.
+
+### Package and browser checks
+
+```bash
+npm ci
+npm run test:package
+npx playwright install chromium firefox webkit
+npm run test:parity
+```
+
+The package check installs the built tarball into a clean consumer and verifies both entry points with Node.js `import` and `require`. The browser suite exercises the compiled React and Vanilla artifacts and the published HTML examples. Set `LYCO_TEST_DOCS=1` to include the actual documentation development server. Use `npm run dev:docs` to build the core package and open the docs locally.
+
+### Browser compatibility
+
+The core JavaScript and CSS syntax targets are pinned to Chrome 111, Edge 111, Firefox 114, Safari 16.4 and iOS 16.4. These are compiler targets. The runtime verification matrix below records a separate level of evidence. [Vite build targets](https://vite.dev/config/build-options#build-target)
+
+| Coverage | Environment | Verification |
+| --- | --- | --- |
+| Chromium, Firefox and WebKit | Linux in CI, Windows locally | Desktop component and package suite |
+| Google Chrome and Microsoft Edge | Windows 2025 in CI, installed browser channels locally | Compiled package compatibility checks |
+| Android viewport and touch | Chromium with the Playwright Pixel 7 profile | Emulated touch and capability fallbacks |
+| iOS viewport and touch | WebKit with the Playwright iPhone 13 profile | Emulated touch and capability fallbacks, with macOS configured in CI |
+| Native Safari, physical mobile devices and older browser releases | Separate real-device or version-specific environments | Pending verification |
+
+Local compatibility run (2026-11-22, Windows 11 build 26200) used Playwright Chromium 156.0.8078.4, Firefox 157.0 and WebKit 27.2, plus Chrome 157.0.8103.79 and Edge 158.0.4370.33. The two emulated mobile profiles used those same Playwright engines.
+
+The compatibility cases remove `showModal`, `ResizeObserver` and `inert`, exercise the date picker without a native date control, and check the built stylesheet without `color-mix()`. Playwright WebKit and mobile profiles exercise the engine and emulation. [Playwright browsers and emulation](https://playwright.dev/docs/browsers)
+
+With the local Chrome and Edge channels installed, set `LYCO_TEST_BROWSER_CHANNELS=1` and run `npm run test:parity -- tests/parity/compatibility.spec.ts` to add them to the compatibility matrix.
 
 ## 📄 License
 

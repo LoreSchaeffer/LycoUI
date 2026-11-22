@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Form control parity</title>
+</head>
+<body>
+    <div id="react-controls"></div>
+    <form id="vanilla-form">
+        <input class="input-custom" type="number" name="count" data-label="Readonly count" value="3" readonly>
+        <input class="input-custom" name="query" data-label="Search" value="Ada" data-loading="true" data-spinner-placement="start">
+        <p id="vanilla-hint">Provide a biography.</p>
+        <textarea class="textarea-custom" id="vanilla-bio" name="bio" data-label="Biography" aria-describedby="vanilla-hint" data-resize="vertical" data-validation="auto" required></textarea>
+        <label class="checkbox">
+            <input class="checkbox-input" type="checkbox" name="all" data-lyco-indeterminate="true">
+            <span class="checkbox-control" aria-hidden="true"></span>
+            <span class="checkbox-label">Select all</span>
+        </label>
+        <button type="reset">Reset</button>
+    </form>
+    <script type="module" src="/form-controls.tsx"></script>
+</body>
+</html>

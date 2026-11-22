@@ -20,6 +20,7 @@
   &-input {
     flex: 1;
     width: 100%;
+    min-width: 0;
     background: transparent;
     border: none;
     outline: none;
@@ -34,12 +35,14 @@
       color: var(--color-text-muted);
       opacity: 1;
     }
+  }
 
-    // Hide native OS picker icons (we use our own SVGs in the trigger)
-    &::-webkit-calendar-picker-indicator {
-      display: none;
-      -webkit-appearance: none;
-    }
+  &-trigger:not(.is-native) .datepicker-input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  &-trigger.is-native .datepicker-chevron {
+    display: none;
   }
 
   &-clear {

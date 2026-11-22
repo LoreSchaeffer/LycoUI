@@ -23,7 +23,7 @@ export const codeProps: PropDefinition[] = [
         name: 'theme',
         type: 'string',
         defaultValue: "'lyco-dark'",
-        description: 'The Shiki theme to use for syntax highlighting (requires shiki to be installed).'
+        description: 'The Shiki theme to use for syntax highlighting.'
     },
     {
         name: 'editable',

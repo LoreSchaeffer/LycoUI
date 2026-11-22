@@ -5,7 +5,7 @@ export const description = <p>A basic implementation holding high-quality images
 export const order = 1;
 
 export const vanillaHtml = `
-<div class="carousel" style="--carousel-gap: var(--spacing-4); --carousel-slide-width: 100%;">
+<div class="carousel" data-lyco-carousel aria-label="Landscape photos" style="--carousel-gap: 0; --carousel-slide-width: 100%;">
   <div class="carousel-track">
     <div class="carousel-slide">
       <img src="https://images.unsplash.com/photo-1682687220742-aba13b6e50ba" alt="Slide 1" style="width: 100%; height: 400px; object-fit: cover; border-radius: var(--radius-lg);" />
@@ -16,24 +16,6 @@ export const vanillaHtml = `
     <div class="carousel-slide">
       <img src="https://images.unsplash.com/photo-1682687220199-d0124f48f95b" alt="Slide 3" style="width: 100%; height: 400px; object-fit: cover; border-radius: var(--radius-lg);" />
     </div>
-  </div>
-  
-  <!-- JavaScript is required to wire up these btns in Vanilla environments -->
-  <button class="carousel-arrow carousel-arrow-prev" aria-label="Previous slide">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="15 18 9 12 15 6"></polyline>
-    </svg>
-  </button>
-  <button class="carousel-arrow carousel-arrow-next" aria-label="Next slide">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="9 18 15 12 9 6"></polyline>
-    </svg>
-  </button>
-  
-  <div class="carousel-dots">
-    <button class="carousel-dot is-active" aria-label="Go to slide 1"></button>
-    <button class="carousel-dot" aria-label="Go to slide 2"></button>
-    <button class="carousel-dot" aria-label="Go to slide 3"></button>
   </div>
 </div>
 `;

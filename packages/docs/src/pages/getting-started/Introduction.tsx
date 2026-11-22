@@ -179,7 +179,7 @@ const Introduction: React.FC = () => {
                             <TableCell><Code inline language="text">shiki</Code></TableCell>
                             <TableCell><Code inline language="text">^4.0.0</Code></TableCell>
                             <TableCell>Optional</TableCell>
-                            <TableCell>Required only for the Code component with syntax highlighting</TableCell>
+                            <TableCell>Optional for additional languages in the Code component</TableCell>
                         </TableRow>
                     </TableBody>
                 </Table>

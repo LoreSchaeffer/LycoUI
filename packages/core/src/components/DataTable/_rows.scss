@@ -31,6 +31,43 @@
     gap: var(--spacing-2);
   }
 
+  &-sort-button,
+  &-reorder-button {
+    padding: var(--spacing-1, 0.25rem);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  &-sort-button {
+    min-height: 1.5rem;
+  }
+
+  &-reorder-controls {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &-reorder-button {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+
+    &[aria-disabled="true"] {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+
   &-sort-icon {
     display: inline-flex;
     align-items: center;

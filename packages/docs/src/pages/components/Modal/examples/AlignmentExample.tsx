@@ -6,12 +6,12 @@ export const description = <p>Modals are vertically centered by default. You can
 export const order = 4;
 
 export const vanillaHtml = `
-<!-- Remove modal-dialog--centered class for top-aligned modal -->
-<div class="modal hidden" id="topModal" tabindex="-1">
+<!-- Remove modal-dialog-centered class for top-aligned modal -->
+<dialog class="modal" id="topModal" aria-label="Confirm Account Deletion">
     <div class="modal-dialog modal-dialog-md">
         <!-- content -->
     </div>
-</div>
+</dialog>
 `;
 
 export default function AlignmentExample() {

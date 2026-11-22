@@ -12,9 +12,12 @@ export default function ColorPickerDoc() {
     return (
         <DocTemplate
             title="ColorPicker"
-            description={<p>Choose a color with preset swatches or the platform-native picker. A swatch palette also supports editable HEX and RGB values.</p>}
+            description={<>
+                <p>Choose a color from a preset palette or the platform picker. The editor accepts HEX and RGB and displays a six-digit HEX value.</p>
+                <p>In HTML, add <code>data-lyco-colorpicker</code> to an <code>input[type=color]</code>. Use <code>data-lyco-swatches</code> for a comma-separated palette and <code>data-lyco-compact</code> for a swatch-only trigger. The original input participates in form submission and emits <code>input</code> and <code>change</code> when a new color is confirmed.</p>
+            </>}
             importCode="import { ColorPicker } from '@loreschaeffer/lyco-ui';"
-            a11yNotes="With swatches, the trigger opens a labeled dialog and announces its expanded state. Without swatches, the trigger opens the native color picker directly. The color value has an accessible label, and disabled controls cannot be changed."
+            a11yNotes="The palette button opens a named dialog. Escape closes it and returns focus to the button. The editor and platform picker have separate targets. Browsers without a platform picker can still use the text editor."
             exampleModules={exampleModules}
             rawSources={rawSources as Record<string, string>}
             apiConfig={apiConfig}

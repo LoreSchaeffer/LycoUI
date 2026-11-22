@@ -7,7 +7,19 @@ export const description = <p>Demonstrates full Italian translation using the <c
 export const order = 2;
 
 export const vanillaHtml = `
-<!-- Not available for this complex React component demonstration -->
+<table class="table table-striped" lang="it" data-lyco-datatable data-page-size="3"
+    data-page-size-options="3,5,10" data-pagination-position="bottom" data-search-placeholder="Cerca utenti..."
+    data-rows-per-page-label="Righe per pagina:" data-results-format="Mostrando {from}–{to} di {total}"
+    data-empty-message="Nessun utente trovato">
+  <caption>Utenti</caption>
+  <thead><tr><th data-column="name">Nome</th><th data-column="role">Ruolo</th></tr></thead>
+  <tbody>
+    <tr><td>Riccardo Verdi</td><td>Amministratore</td></tr>
+    <tr><td>Mario Rossi</td><td>Redattore</td></tr>
+    <tr><td>Chiara Bianchi</td><td>Lettore</td></tr>
+    <tr><td>Laura Neri</td><td>Redattrice</td></tr>
+  </tbody>
+</table>
 `;
 
 interface User {

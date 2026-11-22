@@ -10,6 +10,11 @@ export const datePickerPropsData: PropDefinition[] = [
         description: 'The currently selected date (controlled). Pass null to clear the selection. The trigger acts as a text input allowing manual date typing (auto-parsed & validated).',
     },
     {
+        name: 'defaultValue',
+        type: 'Date | null',
+        description: 'Initial selection and reset value for an uncontrolled picker. Defaults to an empty selection.',
+    },
+    {
         name: 'onChange',
         type: '(date: Date | null) => void',
         description: 'Callback fired when the user selects or clears a date.',
@@ -54,7 +59,7 @@ export const datePickerPropsData: PropDefinition[] = [
         name: 'dateFormat',
         type: 'string',
         defaultValue: "'medium'",
-        description: "Maps to Intl.DateTimeFormat's dateStyle option ('short', 'medium', etc.) or accepts custom formatting tokens (e.g. 'yyyy-MM-dd', 'dd/MM/yyyy'). Controls how the selected date is displayed in the input.",
+        description: "Controls display and manual entry. Accepts an Intl.DateTimeFormat dateStyle or custom tokens such as 'yyyy-MM-dd'. A two-digit year resolves to the matching year nearest to the selected year, or to the current year when empty.",
     },
     {
         name: 'locale',
@@ -64,7 +69,12 @@ export const datePickerPropsData: PropDefinition[] = [
     {
         name: 'name',
         type: 'string',
-        description: 'Name of the input, required for form integration.',
+        description: 'Form field name. The confirmed value is submitted as YYYY-MM-DD.',
+    },
+    {
+        name: 'form',
+        type: 'string',
+        description: 'ID of the associated form when the picker is outside it.',
     },
     {
         name: 'validation',
@@ -91,7 +101,12 @@ export const timePickerPropsData: PropDefinition[] = [
     {
         name: 'value',
         type: 'TimeValue | null',
-        description: 'The currently selected time (controlled). hours: 0–23, minutes: 0–59. The input allows manual typing (auto-parsed & validated).',
+        description: 'The currently selected time (controlled). hours: 0–23, minutes: 0–59. Confirm typed text with Enter or by leaving the field.',
+    },
+    {
+        name: 'defaultValue',
+        type: 'TimeValue | null',
+        description: 'Initial selection and reset value for an uncontrolled picker. Defaults to an empty selection.',
     },
     {
         name: 'onChange',
@@ -138,7 +153,12 @@ export const timePickerPropsData: PropDefinition[] = [
     {
         name: 'name',
         type: 'string',
-        description: 'Name of the input, required for form integration.',
+        description: 'Form field name. The confirmed value is submitted as HH:mm.',
+    },
+    {
+        name: 'form',
+        type: 'string',
+        description: 'ID of the associated form when the picker is outside it.',
     },
     {
         name: 'validation',
@@ -165,12 +185,17 @@ export const dateTimePickerPropsData: PropDefinition[] = [
     {
         name: 'value',
         type: 'Date | null',
-        description: 'The currently selected date and time (controlled). The input allows manual typing (auto-parsed on valid input).',
+        description: 'The currently selected date and time (controlled). Confirm typed text with Enter or by leaving the field.',
+    },
+    {
+        name: 'defaultValue',
+        type: 'Date | null',
+        description: 'Initial selection and reset value for an uncontrolled picker. Defaults to an empty selection.',
     },
     {
         name: 'onChange',
         type: '(date: Date | null) => void',
-        description: 'Callback fired when the user clicks Apply or clears the value. Receives a Date with hours/minutes set, or null.',
+        description: 'Callback fired when the user clicks Apply, confirms a typed or native value, or clears the value. Receives a Date with hours/minutes set, or null.',
     },
     {
         name: 'placeholder',
@@ -217,7 +242,7 @@ export const dateTimePickerPropsData: PropDefinition[] = [
         name: 'dateFormat',
         type: 'string',
         defaultValue: "'medium'",
-        description: "Controls how the date portion is displayed in the trigger. Accepts standard string ('short', 'medium') or custom tokens ('yyyy-MM-dd').",
+        description: "Controls display and manual entry for the date portion. Accepts an Intl.DateTimeFormat dateStyle or custom tokens such as 'yyyy-MM-dd'. With a preset style, both the date and time can be entered in the displayed locale.",
     },
     {
         name: 'locale',
@@ -227,7 +252,12 @@ export const dateTimePickerPropsData: PropDefinition[] = [
     {
         name: 'name',
         type: 'string',
-        description: 'Name of the input, required for form integration.',
+        description: 'Form field name. The confirmed value is submitted as YYYY-MM-DDTHH:mm.',
+    },
+    {
+        name: 'form',
+        type: 'string',
+        description: 'ID of the associated form when the picker is outside it.',
     },
     {
         name: 'validation',

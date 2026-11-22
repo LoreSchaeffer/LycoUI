@@ -10,7 +10,7 @@ export const vanillaHtml = `
 <button class="btn btn-info">Continue <svg>...</svg></button>
 
 <button class="btn btn-danger btn-icon-only" aria-label="Delete"><svg>...</svg></button>
-<button class="btn btn-primary btn-outlined btn-icon-only" aria-label="Search"><svg>...</svg></button>
+<button class="btn btn-primary btn-outline btn-icon-only" aria-label="Search"><svg>...</svg></button>
 <button class="btn btn-warning btn-flat btn-icon-only" aria-label="Settings"><svg>...</svg></button>
 `;
 

@@ -1,4 +1,5 @@
 import {useCallback, useState} from 'react';
+import {updateTableSelection} from './data-model';
 
 export type RowKey = string | number;
 
@@ -9,7 +10,7 @@ export function useRowSelection(controlledKeys: readonly RowKey[] | undefined, d
         if (controlledKeys === undefined) setUncontrolledKeys(next);
         onChange?.(next);
     }, [controlledKeys, onChange]);
-    const toggle = useCallback((key: RowKey, checked: boolean) => commit(checked ? [...keys, key] : keys.filter((candidate) => candidate !== key)), [commit, keys]);
-    const toggleAll = useCallback((available: readonly RowKey[], checked: boolean) => commit(checked ? Array.from(new Set([...keys, ...available])) : []), [commit, keys]);
+    const toggleAll = useCallback((available: readonly RowKey[], checked: boolean) => commit(updateTableSelection(keys, available, checked)), [commit, keys]);
+    const toggle = useCallback((key: RowKey, checked: boolean) => toggleAll([key], checked), [toggleAll]);
     return {keys, toggle, toggleAll};
 }

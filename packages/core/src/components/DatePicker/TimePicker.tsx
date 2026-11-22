@@ -4,10 +4,12 @@ import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from '../../types/types.ts';
 import {getContrastColor} from '../../utils/theme.ts';
-import {useMediaQuery} from '../../hooks/useMediaQuery.ts';
+import {usePickerMode} from './usePickerMode';
 import TimeInput from './TimeInput.tsx';
-import {parseTime} from './time-model';
+import {formatTime, parseTime} from './time-model';
 import {usePickerPopover} from './PickerPopover.tsx';
+import {usePickerField} from './usePickerField';
+import {isPickerFocusShortcut} from './picker-popover-focus';
 
 /** Represents a selected time value. */
 /**
@@ -23,9 +25,11 @@ export interface TimeValue {
 /**
  * Props for the TimePicker component.
  */
-export interface TimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+export interface TimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
     /** The currently selected time (controlled). Pass `null` or `undefined` to clear. */
     value?: TimeValue | null;
+    /** Initial and reset value when used without a controlled value. */
+    defaultValue?: TimeValue | null;
     /** Callback fired when the user selects or clears a time. */
     onChange?: (time: TimeValue | null) => void;
     /** Placeholder text displayed when no time is selected. */
@@ -40,8 +44,10 @@ export interface TimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
     use12Hour?: boolean;
     /** A BCP 47 locale tag (e.g. 'en-US'). When omitted the browser's locale is used. */
     locale?: string;
-    /** Name of the input, required for form integration. */
+    /** Name of the field submitting the committed value. */
     name?: string;
+    /** ID of the associated form, when the picker is outside it. */
+    form?: string;
     /** Controls validation behavior. */
     validation?: 'disabled' | 'auto' | 'valid' | 'invalid';
     /** Custom validation function. Returns null if valid, or an error message string. */
@@ -49,8 +55,6 @@ export interface TimePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
     /** Custom message displayed below the input. Overrides auto-generated messages. */
     validationMessage?: string;
 }
-
-const pad2 = (n: number): string => String(n).padStart(2, '0');
 
 /**
  * A fully accessible time picker component with a scrollable hours/minutes popover.
@@ -63,9 +67,10 @@ const pad2 = (n: number): string => String(n).padStart(2, '0');
  * ```
  */
 export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
-    (
-        {
-            value,
+    (pickerProps, ref) => {
+        const {
+            value: controlledValue,
+            defaultValue = null,
             onChange,
             placeholder = 'Select time…',
             variant = 'primary',
@@ -74,6 +79,7 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
             use12Hour,
             locale,
             name,
+            form,
             validation = 'disabled',
             validationFn,
             validationMessage,
@@ -81,20 +87,27 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
             id,
             style,
             ...props
-        },
-        ref
-    ) => {
+        } = pickerProps;
+
         const generatedId = useId();
         const pickerId = id ?? generatedId;
         const popoverId = `${pickerId}-popover`;
 
-        const [isOpen, setIsOpen] = useState(false);
+        const inputRef = useRef<HTMLInputElement>(null);
+        const {value, setValue, isOpen, setIsOpen, resetVersion, serialized: nativeValue, formField} = usePickerField({
+            value: 'value' in pickerProps ? controlledValue ?? null : undefined,
+            defaultValue, onChange, inputRef, name, serialize: formatTime,
+        });
         const [inputValue, setInputValue] = useState('');
         const [isInvalid, setIsInvalid] = useState(false);
 
         const containerRef = useRef<HTMLDivElement>(null);
-        const inputRef = useRef<HTMLInputElement>(null);
-        const {popoverRef, popoverStyles} = usePickerPopover(isOpen, containerRef, popoverId, () => setIsOpen(false));
+        const {compact, native} = usePickerMode('time');
+        const {popoverRef, popoverStyles, focusContents, onPopoverKeyDown} = usePickerPopover(isOpen, containerRef, () => setIsOpen(false), {
+            compact,
+            inputRef,
+            native,
+        });
 
         const mergedRef = useCallback(
             (node: HTMLDivElement | null) => {
@@ -106,7 +119,6 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
         );
 
         const isColored = variant !== 'default';
-        const isMobile = useMediaQuery('(max-width: 768px)');
         
         const autoMessage = validation === 'auto' && validationFn ? validationFn(value ?? null) : null;
         const finalMessage = validationMessage || autoMessage;
@@ -121,10 +133,8 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                 d.setHours(value.hours, value.minutes, 0, 0);
                 return new Intl.DateTimeFormat(locale, {hour: 'numeric', minute: '2-digit', hour12: true}).format(d);
             }
-            return `${pad2(value.hours)}:${pad2(value.minutes)}`;
+            return formatTime(value);
         }, [value, resolved12Hour, locale]);
-
-        const nativeValue = value ? `${pad2(value.hours)}:${pad2(value.minutes)}` : '';
 
         // Sync input state when value changes externally
         useEffect(() => {
@@ -135,66 +145,78 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                 setInputValue('');
                 setIsInvalid(false);
             }
-        }, [value, displayValue]);
+        }, [value, displayValue, resetVersion]);
 
         const handleClear = useCallback(
             (e: React.MouseEvent) => {
                 e.stopPropagation();
-                onChange?.(null);
+                setValue(null);
                 setInputValue('');
                 setIsInvalid(false);
             },
-            [onChange]
+            [setValue]
         );
 
         const handleTimeChange = useCallback(
             (hours: number, minutes: number) => {
-                onChange?.({hours, minutes});
+                setValue({hours, minutes});
             },
-            [onChange]
+            [setValue]
         );
 
         const handleNativeChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
             const val = e.target.value;
             if (!val) {
-                onChange?.(null);
+                setValue(null);
                 return;
             }
             const time = parseTime(val);
-            if (time) onChange?.(time);
-        }, [onChange]);
+            if (time) setValue(time);
+        }, [setValue]);
 
         const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-            const val = e.target.value;
-            setInputValue(val);
-            if (!val) {
+            setInputValue(e.target.value);
+            setIsInvalid(false);
+        }, []);
+
+        const handleInputCommit = useCallback(() => {
+            if (inputValue === displayValue) return;
+            if (!inputValue) {
                 setIsInvalid(false);
-                onChange?.(null);
+                setValue(null);
                 return;
             }
 
-            const parsed = parseTime(val);
-            if (parsed) {
-                setIsInvalid(false);
-                onChange?.(parsed);
-                return;
-            }
-            setIsInvalid(true);
-        }, [onChange]);
+            const parsed = parseTime(inputValue);
+            setIsInvalid(parsed === null);
+            if (parsed) setValue(parsed);
+            else setInputValue(displayValue);
+        }, [displayValue, inputValue, setValue]);
 
         const handleTriggerKeyDown = useCallback(
             (e: KeyboardEvent<HTMLInputElement>) => {
                 if (disabled) return;
-                if (e.key === 'Enter') {
-                    if (!isOpen) setIsOpen(true);
-                    else setIsOpen(false);
-                } else if (e.key === 'Escape') {
+                if (isPickerFocusShortcut(e, isOpen)) {
+                    e.preventDefault();
+                    setIsOpen(true);
+                    focusContents();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (inputValue === displayValue) {
+                        setIsOpen(!isOpen);
+                    } else {
+                        handleInputCommit();
+                        setIsOpen(false);
+                    }
+                } else if (e.key === 'Escape' && isOpen) {
+                    e.preventDefault();
+                    e.stopPropagation();
                     setIsOpen(false);
                 } else if (e.key === 'Tab') {
                     setIsOpen(false);
                 }
             },
-            [disabled, isOpen]
+            [disabled, displayValue, focusContents, handleInputCommit, inputValue, isOpen]
         );
 
         const colorBase = isColored
@@ -225,18 +247,19 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                     size !== 'md' && `datepicker-${size}`,
                     disabled && 'is-disabled',
                     isComponentInvalid && 'is-invalid',
-                    isOpen && 'is-open',
+                    isOpen && !native && 'is-open',
                     className
                 )}
                 style={inlineStyle}
                 {...props}
             >
+                {name != null && <input type="text" hidden readOnly name={name} form={form} disabled={disabled} {...formField}/>}
                 <div
-                    className="datepicker-trigger"
+                    className={clsx('datepicker-trigger', native && 'is-native')}
                     onClick={(e) => {
                         e.stopPropagation(); // CRITICAL: Prevent bubbling to document
                         if (disabled) return;
-                        if (!isOpen) setIsOpen(true);
+                        if (!native && !isOpen) setIsOpen(true);
                         inputRef.current?.focus();
                     }}
                 >
@@ -250,21 +273,24 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
 
                     <input
                         ref={inputRef}
-                        type={isMobile ? "time" : "text"}
+                        type={native ? "time" : "text"}
                         className="datepicker-input"
                         placeholder={placeholder}
-                        value={isMobile ? nativeValue : inputValue}
-                        onChange={isMobile ? handleNativeChange : handleInputChange}
+                        value={native ? nativeValue : inputValue}
+                        onChange={native ? handleNativeChange : handleInputChange}
                         onClick={(e) => {
                             e.stopPropagation();
-                            if (!isMobile && !disabled && !isOpen) setIsOpen(true);
+                            if (!native && !disabled && !isOpen) setIsOpen(true);
                         }}
-                        onKeyDown={!isMobile ? handleTriggerKeyDown : undefined}
+                        onKeyDown={native ? undefined : handleTriggerKeyDown}
+                        onBlur={native ? undefined : (event) => {
+                            if (!popoverRef.current?.contains(event.relatedTarget)) handleInputCommit();
+                        }}
                         disabled={disabled}
-                        aria-haspopup={!isMobile ? "dialog" : undefined}
-                        aria-expanded={!isMobile ? isOpen : undefined}
-                        aria-controls={!isMobile ? popoverId : undefined}
-                        name={name}
+                        aria-haspopup={native ? undefined : "dialog"}
+                        aria-expanded={native ? undefined : isOpen}
+                        aria-controls={native ? undefined : popoverId}
+                        form={form}
                         aria-invalid={isComponentInvalid}
                     />
 
@@ -293,20 +319,15 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                     </svg>
                 </div>
 
-                {!isMobile && isOpen && createPortal(
+                {isOpen && createPortal(
                     <div
                         ref={popoverRef}
                         id={popoverId}
                         className="datepicker-popover"
                         role="dialog"
                         aria-label="Time picker"
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
-                                event.preventDefault();
-                                setIsOpen(false);
-                                inputRef.current?.focus();
-                            }
-                        }}
+                        tabIndex={-1}
+                        onKeyDown={onPopoverKeyDown}
                         style={{
                             ...popoverStyles,
                             ...(isColored ? {

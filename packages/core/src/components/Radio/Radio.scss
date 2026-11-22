@@ -1,3 +1,5 @@
+@use "../../styles/tokens/color-variants" as variants;
+
 .radio {
   display: inline-flex;
   align-items: center;
@@ -36,7 +38,7 @@
     transition: background-color var(--duration-fast) var(--ease-default),
     border-color var(--duration-fast) var(--ease-default),
     box-shadow var(--duration-fast) var(--ease-default);
-    --radio-dot-color: var(--radio-color-contrast, var(--white));
+    --radio-dot-color: var(--radio-color-contrast, #{variants.foreground(variants.palette-color('blue'))});
 
     &::before {
       content: "";
@@ -89,3 +91,5 @@
     --control-size: 1.375rem;
   }
 }
+
+@include variants.modifiers('radio', '--radio-color-base', '--radio-color-contrast');

@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 .input {
   // ==========================================================================
   // ICONS
@@ -83,12 +84,12 @@
     }
 
     &:hover {
-      background-color: color-mix(in srgb, var(--input-color-base) 15%, transparent);
+      @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, var(--input-color-base) 15%, transparent));
       color: var(--input-color-base);
     }
 
     &:active {
-      background-color: color-mix(in srgb, var(--input-color-base) 25%, transparent);
+      @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, var(--input-color-base) 25%, transparent));
     }
 
     &-up {

@@ -17,21 +17,21 @@
   "sideEffects": [
     "*.css",
     "./dist/vanilla.es.js",
-    "./dist/vanilla.cjs.js"
+    "./dist/vanilla.cjs"
   ],
-  "main": "./dist/index.cjs.js",
+  "main": "./dist/index.cjs",
   "module": "./dist/index.es.js",
   "types": "./dist/types/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/types/index.d.ts",
       "import": "./dist/index.es.js",
-      "require": "./dist/index.cjs.js"
+      "require": "./dist/index.cjs"
     },
     "./vanilla": {
       "types": "./dist/types/vanilla.d.ts",
       "import": "./dist/vanilla.es.js",
-      "require": "./dist/vanilla.cjs.js"
+      "require": "./dist/vanilla.cjs"
     },
     "./lyco-ui.css": "./dist/lyco-ui.css",
     "./style.css": "./dist/lyco-ui.css"

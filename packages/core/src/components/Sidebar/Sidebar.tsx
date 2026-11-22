@@ -1,8 +1,9 @@
 import './Sidebar.scss';
-import React, {forwardRef, useMemo} from 'react';
+import React, {forwardRef, useCallback, useLayoutEffect, useMemo, useRef} from 'react';
 import clsx from 'clsx';
 import {useSidebarResize} from './useSidebarResize';
 import {SidebarContext} from './SidebarContext';
+import {openSidebarOverlay} from './sidebar-overlay';
 
 
 /**
@@ -21,8 +22,10 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
     resizable?: boolean;
     /** Behavior variant */
     variant?: 'overlay' | 'push' | 'fixed';
-    /** Called when the backdrop is clicked (in overlay mode) */
+    /** Called when the backdrop is clicked or Escape is pressed in overlay mode */
     onClose?: () => void;
+    /** Optional focus target to restore when an overlay closes */
+    returnFocusRef?: React.RefObject<HTMLElement | null>;
     /** Default width in pixels */
     defaultWidth?: number;
     /** Minimum width in pixels */
@@ -41,6 +44,7 @@ const SidebarComponent = forwardRef<HTMLElement, SidebarProps>((
         resizable = false,
         variant = 'fixed',
         onClose,
+        returnFocusRef,
         defaultWidth = 256,
         minWidth = 200,
         maxWidth = 400,
@@ -49,7 +53,22 @@ const SidebarComponent = forwardRef<HTMLElement, SidebarProps>((
     },
     ref
 ) => {
-    const resize = useSidebarResize({initialWidth: defaultWidth, minWidth, maxWidth});
+    const resize = useSidebarResize({initialWidth: defaultWidth, minWidth, maxWidth, enabled: resizable && !isMini});
+    const panelRef = useRef<HTMLElement>(null);
+    const isOverlay = variant === 'overlay';
+    const onCloseRef = useRef(onClose);
+    const setPanelRef = useCallback((element: HTMLElement | null) => {
+        panelRef.current = element;
+        if (typeof ref === 'function') return ref(element);
+        if (ref) ref.current = element;
+    }, [ref]);
+
+    useLayoutEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+    useLayoutEffect(() => {
+        if (isOverlay && isOpen && panelRef.current) {
+            return openSidebarOverlay(panelRef.current, () => onCloseRef.current?.(), returnFocusRef?.current ?? undefined);
+        }
+    }, [isOverlay, isOpen, returnFocusRef]);
 
     const contextValue = useMemo(() => ({isMini}), [isMini]);
 
@@ -68,7 +87,7 @@ const SidebarComponent = forwardRef<HTMLElement, SidebarProps>((
 
     return (
         <SidebarContext.Provider value={contextValue}>
-            {variant === 'overlay' && (
+            {isOverlay && (
                 <div
                     className={clsx('sidebar-backdrop', isOpen && 'is-open')}
                     onClick={onClose}
@@ -76,7 +95,7 @@ const SidebarComponent = forwardRef<HTMLElement, SidebarProps>((
                 />
             )}
             <aside
-                ref={ref}
+                ref={setPanelRef}
                 className={clsx(
                     'sidebar',
                     `sidebar-${variant}`,
@@ -86,22 +105,26 @@ const SidebarComponent = forwardRef<HTMLElement, SidebarProps>((
                     className
                 )}
                 style={sidebarStyle}
+                data-lyco-sidebar-managed="react"
                 {...props}
+                role={props.role ?? (isOverlay ? 'dialog' : undefined)}
+                tabIndex={props.tabIndex ?? (isOverlay ? -1 : undefined)}
+                aria-modal={isOverlay && isOpen ? true : props['aria-modal']}
+                aria-hidden={isOverlay && !isOpen ? true : props['aria-hidden']}
+                inert={props.inert || (isOverlay && !isOpen)}
             >
                 {children}
                 {resizable && !isMini && (
                     <div
-                        className="sidebar-resizer sidebar-resizer"
-                        onPointerDown={isMini ? undefined : resize.begin}
-                        onPointerMove={resize.move}
-                        onPointerUp={resize.end}
-                        onPointerCancel={resize.end}
-                        onKeyDown={resize.keyboard}
+                        ref={resize.handle}
+                        className="sidebar-resizer"
                         role="separator"
                         tabIndex={0}
+                        aria-label="Resize sidebar"
+                        aria-controls={props.id}
                         aria-orientation="vertical"
-                        aria-valuemin={minWidth}
-                        aria-valuemax={maxWidth}
+                        aria-valuemin={resize.minWidth}
+                        aria-valuemax={resize.maxWidth}
                         aria-valuenow={resize.width}
                     />
                 )}

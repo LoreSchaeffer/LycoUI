@@ -2,23 +2,12 @@ import {useState} from 'react';
 import {Col, DatePicker, Row} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Min & Max Constraints';
-export const description = 'Use `minDate` and `maxDate` to restrict the selectable range. The calendar will automatically disable out-of-bounds dates and prevent navigation beyond the allowed months.';
+export const description = 'Set `minDate` and `maxDate` in React or `min` and `max` on the HTML input. The calendar disables dates outside the allowed range.';
 export const order = 6;
 
 export const vanillaHtml = `
-<div class="datepicker">
-  <div class="datepicker-trigger" data-lyco-datepicker data-min-date="2026-09-01" data-max-date="2026-09-30">
-    <div class="datepicker-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-        <line x1="16" y1="2" x2="16" y2="6"></line>
-        <line x1="8" y1="2" x2="8" y2="6"></line>
-        <line x1="3" y1="10" x2="21" y2="10"></line>
-      </svg>
-    </div>
-    <input type="text" class="datepicker-input" placeholder="Select date..." />
-  </div>
-</div>
+<input type="date" name="date" value="2026-09-15" min="2026-09-01" max="2026-09-30"
+  aria-label="Select a date in September 2026" data-lyco-datepicker />
 `;
 
 export default function MinMaxExample() {

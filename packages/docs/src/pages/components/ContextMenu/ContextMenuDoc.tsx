@@ -12,8 +12,11 @@ export default function ContextMenuDoc() {
     return (
         <DocTemplate
             title="Context Menu"
-            description={<p>A global, highly-advanced context menu system utilizing React Context and Portals. It supports infinite recursion for submenus, smart edge-collision detection, and keyboard accessibility.</p>}
-            a11yNotes={`Focus is strictly managed within the menu once opened via right-click or keyboard equivalent (\`Shift+F10\`). Uses \`role="menu"\` and \`role="menuitem"\`.`}
+            description={<>
+                <p>Open contextual actions by right-clicking or pressing Shift+F10 on a focused trigger.</p>
+                <p>In HTML, add <code>data-lyco-toggle="context-menu"</code> and set <code>data-lyco-target</code> to the selector of an authored menu or a template. Use <code>data-lyco-submenu</code> for nested menus and listen for <code>lyco:menu-select</code> on the trigger. The event detail contains <code>item</code> and its <code>data-lyco-command</code> value as <code>command</code>.</p>
+            </>}
+            a11yNotes={`Use Up and Down to move between enabled items, Left and Right to close or open a submenu, and Enter or Space to activate an item. Escape returns focus to the owning trigger. Tab closes the menu and continues through the page.`}
             exampleModules={exampleModules}
             rawSources={rawSources}
             apiConfig={apiConfig}

@@ -25,7 +25,7 @@ export function handleListKeyboardNav(
     if (!items.length) return;
 
     e.preventDefault();
-    const currentIndex = items.findIndex(item => item === document.activeElement);
+    const currentIndex = items.findIndex(item => item === container.ownerDocument.activeElement);
     let nextIndex = 0;
 
     if (e.key === nextKey) {

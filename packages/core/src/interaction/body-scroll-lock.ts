@@ -1,30 +1,41 @@
-let lockCount = 0;
-let originalBodyOverflow = '';
-let originalHtmlOverflow = '';
-let originalBodyPaddingRight = '';
+interface ScrollLock {
+  count: number;
+  bodyOverflow: string;
+  rootOverflow: string;
+  bodyPaddingRight: string;
+}
 
-export function lockBodyScroll(): () => void {
-  if (lockCount++ === 0) {
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    originalBodyOverflow = document.body.style.overflow;
-    originalHtmlOverflow = document.documentElement.style.overflow;
-    originalBodyPaddingRight = document.body.style.paddingRight;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      const currentPadding = Number.parseFloat(getComputedStyle(document.body).paddingRight) || 0;
-      document.body.style.paddingRight = `${currentPadding + scrollbarWidth}px`;
+const locks = new WeakMap<Document, ScrollLock>();
+
+export function lockBodyScroll(owner: Document = document): () => void {
+  const body = owner.body;
+  const root = owner.documentElement;
+  const view = owner.defaultView;
+  let lock = locks.get(owner);
+  if (!lock) {
+    lock = {count: 0, bodyOverflow: body.style.overflow, rootOverflow: root.style.overflow, bodyPaddingRight: body.style.paddingRight};
+    locks.set(owner, lock);
+    const scrollbarWidth = view ? view.innerWidth - root.clientWidth : 0;
+    body.style.overflow = 'hidden';
+    root.style.overflow = 'hidden';
+    if (scrollbarWidth > 0 && view) {
+      const padding = Number.parseFloat(view.getComputedStyle(body).paddingRight) || 0;
+      body.style.paddingRight = `${padding + scrollbarWidth}px`;
     }
   }
+  const state = lock;
+  state.count += 1;
 
   let released = false;
   return () => {
     if (released) return;
     released = true;
-    if (--lockCount === 0) {
-      document.body.style.overflow = originalBodyOverflow;
-      document.documentElement.style.overflow = originalHtmlOverflow;
-      document.body.style.paddingRight = originalBodyPaddingRight;
+    state.count -= 1;
+    if (state.count === 0) {
+      body.style.overflow = state.bodyOverflow;
+      root.style.overflow = state.rootOverflow;
+      body.style.paddingRight = state.bodyPaddingRight;
+      locks.delete(owner);
     }
   };
 }

@@ -24,7 +24,7 @@ export const checkboxPropsData: PropDefinition[] = [
         name: 'indeterminate',
         type: 'boolean',
         defaultValue: 'false',
-        description: 'Whether the checkbox is in an indeterminate state.'
+        description: 'Displays a mixed state. Native activation clears it, and form reset restores it. The checked value determines form submission.'
     }
 ];
 

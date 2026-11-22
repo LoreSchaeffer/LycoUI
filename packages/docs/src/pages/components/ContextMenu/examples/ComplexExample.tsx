@@ -1,24 +1,33 @@
 import {ContextMenuProvider, useContextMenu} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Complex Nested Menu';
-export const description = <p>This example demonstrates right-clicking an area to open a rich context menu, complete with danger states, separators, and recursively nested submenus. <strong>Right-click inside the dashed box.</strong></p>;
+export const description = <p>Right-click inside the dashed box, or focus it and press Shift+F10, to open the menu.</p>;
 export const order = 2;
 
 export const vanillaHtml = `
-<div class="interactive-zone" data-lyco-context-menu="#context-menu-example">
-  Right click me
+<div class="interactive-zone" tabindex="0" data-lyco-toggle="context-menu" data-lyco-target="#context-menu-example">
+  File actions
 </div>
-<ul id="context-menu-example" class="context-menu" role="menu" hidden tabindex="-1">
-  <li class="context-menu-item" role="menuitem">Edit File</li>
-  <li class="context-menu-separator" role="separator"></li>
-  <li class="context-menu-item context-menu-item-danger" role="menuitem">Delete</li>
-</ul>
+<template id="context-menu-example">
+  <ul class="context-menu" role="menu">
+    <li class="context-menu-item" role="menuitem" data-lyco-command="edit">Edit File</li>
+    <li class="context-menu-item" role="menuitem" data-lyco-submenu="#context-share">Share...</li>
+    <template id="context-share">
+      <ul class="context-menu" role="menu">
+        <li class="context-menu-item" role="menuitem" data-lyco-command="email">Via Email</li>
+        <li class="context-menu-item" role="menuitem" data-lyco-command="copy-link">Copy Link</li>
+      </ul>
+    </template>
+    <li class="context-menu-separator" role="separator"></li>
+    <li class="context-menu-item context-menu-item-danger" role="menuitem" data-lyco-command="delete">Delete</li>
+  </ul>
+</template>
 `;
 
 function ContextBox() {
     const {showContextMenu} = useContextMenu();
 
-    const handleContextMenu = (e: React.MouseEvent) => {
+    const handleContextMenu = (e: React.MouseEvent | React.KeyboardEvent) => {
         showContextMenu(e, [
             {id: 'edit', label: 'Edit File', onClick: () => console.log('Edit')},
             {id: 'dup', label: 'Duplicate'},
@@ -47,6 +56,9 @@ function ContextBox() {
     return (
         <div
             onContextMenu={handleContextMenu}
+            onKeyDown={handleContextMenu}
+            aria-haspopup="menu"
+            tabIndex={0}
             style={{
                 width: '100%',
                 height: '250px',
@@ -59,7 +71,7 @@ function ContextBox() {
                 cursor: 'context-menu'
             }}
         >
-            <p className="text-muted">Right-click anywhere inside this box</p>
+            <p className="text-muted">Right-click or press Shift+F10 for file actions</p>
         </div>
     );
 }

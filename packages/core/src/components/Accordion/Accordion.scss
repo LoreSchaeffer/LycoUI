@@ -1,6 +1,7 @@
+@use "../../styles/tokens/compatibility";
 .accordion {
   --accordion-color-base: var(--accordion-color-base, var(--color-primary));
-  --accordion-color-dim: color-mix(in srgb, var(--accordion-color-base) 12%, transparent);
+  @include compatibility.color-mix(--accordion-color-dim, var(--surface-active, #111827), color-mix(in srgb, var(--accordion-color-base) 12%, transparent));
   --accordion-border-color: var(--color-border-subtle);
   --accordion-border-radius: var(--radius-xl);
   --accordion-bg: transparent;

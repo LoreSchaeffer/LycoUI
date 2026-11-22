@@ -1,4 +1,4 @@
-import React, {forwardRef, useContext, useEffect, useState} from 'react';
+import React, {forwardRef, useCallback, useContext, useId, useLayoutEffect, useRef, useState} from 'react';
 import clsx from 'clsx';
 import {TreeContext} from './TreeView';
 
@@ -47,7 +47,14 @@ export const TreeItem = forwardRef<HTMLLIElement, TreeItemProps>(
         },
         ref
     ) => {
-        const {selectedId, onSelect} = useContext(TreeContext);
+        const {selectedId, onSelect, registerExpander} = useContext(TreeContext);
+        const itemRef = useRef<HTMLLIElement>(null);
+        const labelId = useId();
+        const setRefs = useCallback((node: HTMLLIElement | null) => {
+            itemRef.current = node;
+            if (typeof ref === 'function') return ref(node);
+            if (ref) ref.current = node;
+        }, [ref]);
 
         const [isExpandedInternal, setIsExpandedInternal] = useState(defaultExpanded);
         const isExpanded = expanded !== undefined ? expanded : isExpandedInternal;
@@ -55,50 +62,45 @@ export const TreeItem = forwardRef<HTMLLIElement, TreeItemProps>(
 
         const hasChildren = React.Children.count(children) > 0;
 
-        const handleToggle = (e: React.MouseEvent) => {
-            e.stopPropagation();
-            if (hasChildren) {
-                const newState = !isExpanded;
-                if (expanded === undefined) {
-                    setIsExpandedInternal(newState);
-                }
-                onToggle?.(newState);
-            }
-            if (onSelect) {
-                onSelect(id);
-            }
-        };
+        const setExpanded = useCallback((open: boolean) => {
+            if (!hasChildren || open === isExpanded) return;
+            if (expanded === undefined) setIsExpandedInternal(open);
+            onToggle?.(open);
+        }, [expanded, hasChildren, isExpanded, onToggle]);
 
-        // When focusing the tree, the first item should be focusable
-        useEffect(() => {
-            // This is handled via roving tabindex, but we need an initial state
-            // It will be managed by the parent, but we start with 0 for the first item, -1 for others
-            // For simplicity, we can let the parent script or user tab into the first item.
-            // By default W3C tree requires the first element to have tabindex 0 initially.
-        }, []);
+        useLayoutEffect(() => {
+            const item = itemRef.current;
+            if (item && hasChildren) return registerExpander?.(item, setExpanded);
+        }, [hasChildren, registerExpander, setExpanded]);
 
         return (
             <li
-                ref={ref}
+                ref={setRefs}
                 className={clsx('treeview-item', className)}
                 role="treeitem"
                 aria-expanded={hasChildren ? isExpanded : undefined}
                 aria-selected={isSelected}
+                aria-labelledby={props['aria-label'] ? undefined : labelId}
                 tabIndex={-1} // Handled by TreeView roving tabindex
                 id={id}
                 {...props}
             >
                 <div
                     className={clsx('treeview-item-content', {'is-selected': isSelected})}
-                    onClick={handleToggle}
+                    onClick={event => {
+                        event.stopPropagation();
+                        itemRef.current?.focus();
+                        setExpanded(!isExpanded);
+                        onSelect?.(id);
+                    }}
                 >
-                    <span className={clsx('treeview-icon', {'treeview-icon-chevron': !icon && hasChildren})}>
+                    <span className={clsx('treeview-icon', {'treeview-icon-chevron': !icon && hasChildren})} aria-hidden="true">
                         {icon ? icon : (hasChildren ? <DefaultChevron/> : null)}
                     </span>
-                    <span className="treeview-label">{label}</span>
+                    <span className="treeview-label" id={labelId}>{label}</span>
                 </div>
                 {hasChildren && (
-                    <ul className="treeview-group" role="group">
+                    <ul className="treeview-group" role="group" hidden={!isExpanded}>
                         {children}
                     </ul>
                 )}

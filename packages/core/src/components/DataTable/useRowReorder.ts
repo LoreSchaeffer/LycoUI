@@ -1,28 +1,32 @@
-import {useCallback, useState} from 'react';
+import {useCallback, useRef, useState} from 'react';
 import type {DragEvent} from 'react';
 
 export function useRowReorder(onReorder?: (sourceIndex: number, destinationIndex: number) => void) {
     const [dragIndex, setDragIndex] = useState<number | null>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+    const dragged = useRef<number | null>(null);
     const onDragStart = useCallback((event: DragEvent<HTMLTableRowElement>, index: number) => {
+        dragged.current = index;
         setDragIndex(index);
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData('text/plain', String(index));
-        requestAnimationFrame(() => (event.target as HTMLElement).classList.add('is-dragging'));
     }, []);
     const onDragOver = useCallback((event: DragEvent<HTMLTableRowElement>, index: number) => {
+        if (dragged.current === null) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
         setDragOverIndex(index);
     }, []);
     const reset = useCallback(() => {
+        dragged.current = null;
         setDragIndex(null);
         setDragOverIndex(null);
     }, []);
     const onDrop = useCallback((event: DragEvent<HTMLTableRowElement>, destinationIndex: number) => {
+        if (dragged.current === null) return;
         event.preventDefault();
-        if (dragIndex !== null && dragIndex !== destinationIndex) onReorder?.(dragIndex, destinationIndex);
+        if (dragged.current !== destinationIndex) onReorder?.(dragged.current, destinationIndex);
         reset();
-    }, [dragIndex, onReorder, reset]);
-    return {dragIndex, dragOverIndex, onDragStart, onDragOver, onDragLeave: reset, onDrop, onDragEnd: reset};
+    }, [onReorder, reset]);
+    return {dragIndex, dragOverIndex, onDragStart, onDragOver, onDragLeave: () => setDragOverIndex(null), onDrop, onDragEnd: reset};
 }

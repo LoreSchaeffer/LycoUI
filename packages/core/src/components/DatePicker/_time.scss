@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 .datepicker {
   &-time {
     width: 100%;
@@ -69,12 +70,12 @@
 
     &.is-selected {
       color: var(--datepicker-color-base);
-      background-color: color-mix(in srgb, var(--datepicker-color-base) 12%, transparent);
+      @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, var(--datepicker-color-base) 12%, transparent));
       font-weight: var(--font-weight-semibold);
     }
 
     &:not(.is-selected):hover {
-      background-color: color-mix(in srgb, var(--datepicker-color-base) 8%, transparent);
+      @include compatibility.color-mix(background-color, var(--surface-active, #111827), color-mix(in srgb, var(--datepicker-color-base) 8%, transparent));
       color: var(--color-text-primary);
     }
   }

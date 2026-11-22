@@ -12,8 +12,10 @@ export function useCarouselScroll({count, infinite}: CarouselScrollOptions) {
         const track = trackRef.current;
         const child = track?.children[domIndex] as HTMLElement | undefined;
         if (!track || !child) return;
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        track.scrollTo({left: child.offsetLeft - track.offsetLeft - (track.clientWidth - child.clientWidth) / 2, behavior: reduced ? 'auto' : behavior});
+        const reduced = track.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const left = child.offsetLeft - track.offsetLeft - (track.clientWidth - child.clientWidth) / 2;
+        if (typeof track.scrollTo === 'function') track.scrollTo({left, behavior: reduced ? 'auto' : behavior});
+        else track.scrollLeft = left;
     }, []);
     const sync = useCallback(() => {
         const track = trackRef.current;
@@ -45,10 +47,18 @@ export function useCarouselScroll({count, infinite}: CarouselScrollOptions) {
         const track = trackRef.current;
         if (!track) return;
         const onScroll = () => { if (frame.current) cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(sync); };
-        const observer = new ResizeObserver(onScroll);
-        observer.observe(track);
+        const view = track.ownerDocument.defaultView;
+        const Observer = view?.ResizeObserver;
+        const observer = Observer && new Observer(onScroll);
+        if (observer) observer.observe(track);
+        else view?.addEventListener('resize', onScroll);
         track.addEventListener('scroll', onScroll, {passive: true});
-        return () => { if (frame.current) cancelAnimationFrame(frame.current); observer.disconnect(); track.removeEventListener('scroll', onScroll); };
+        return () => {
+            if (frame.current) cancelAnimationFrame(frame.current);
+            observer?.disconnect();
+            view?.removeEventListener('resize', onScroll);
+            track.removeEventListener('scroll', onScroll);
+        };
     }, [sync]);
     const goTo = useCallback((index: number) => scrollTo(toDomIndex(index, count, infinite)), [count, infinite, scrollTo]);
     const move = useCallback((direction: 1 | -1) => goTo(nextIndex(activeIndex, count, direction, infinite)), [activeIndex, count, infinite, goTo]);

@@ -14,6 +14,10 @@
     display: none;
   }
 
+  &-item > &-group[hidden] {
+    display: none;
+  }
+
   // The item list element
   &-item {
     outline: none; // We handle focus on the content wrapper
@@ -77,6 +81,15 @@
     // Default chevron animation
     &-chevron {
       transition: transform var(--duration-fast) var(--ease-default);
+
+      &:empty::before {
+        content: '';
+        width: 0.4rem;
+        height: 0.4rem;
+        border-right: 2px solid;
+        border-top: 2px solid;
+        transform: rotate(45deg);
+      }
     }
   }
 

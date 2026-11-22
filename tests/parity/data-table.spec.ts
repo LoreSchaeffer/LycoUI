@@ -33,8 +33,8 @@ test('Vanilla DataTable keyboard reorder keeps DOM order aligned with its comman
   const rows = page.locator('#reorder-table tbody tr');
   await page.locator('#reorder-table').evaluate((table) => table.addEventListener('lyco:datatable-row-reorder', (event) => { table.dataset.reorder = JSON.stringify((event as CustomEvent).detail); }));
   await rows.first().evaluate((node) => node.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', altKey: true, bubbles: true})));
-  await expect(rows.nth(0)).toHaveText('B');
-  await expect(rows.nth(1)).toHaveText('A');
-  await expect(rows.nth(2)).toHaveText('C');
+  await expect(rows.nth(0).locator('td').last()).toHaveText('B');
+  await expect(rows.nth(1).locator('td').last()).toHaveText('A');
+  await expect(rows.nth(2).locator('td').last()).toHaveText('C');
   await expect(page.locator('#reorder-table')).toHaveAttribute('data-reorder', '{"sourceIndex":0,"destinationIndex":1}');
 });

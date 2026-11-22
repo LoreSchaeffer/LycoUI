@@ -40,15 +40,21 @@ export const title = 'Basic DataTable';
 export const description = (
     <p>
         A fully-featured DataTable with search, sorting, and pagination.
-        Click column headers to sort, type in the search bar to filter,
+        Activate a column button to sort, type in the search bar to filter,
         and use the controls to navigate pages.
     </p>
 );
 export const order = 1;
 export const vanillaHtml = `
-<table class="table" data-lyco-datatable data-columns="id,name,email" data-page-size="10">
-  <thead><tr><th>ID</th><th>Name</th><th>Email</th></tr></thead>
-  <tbody><tr><td>1</td><td>Ada Lovelace</td><td>ada@example.com</td></tr></tbody>
+<table class="table" data-lyco-datatable data-page-size="2" data-page-size-options="2,4">
+  <caption>Users</caption>
+  <thead><tr><th data-column="id" data-sort-type="number">ID</th><th data-column="name">Name</th><th data-column="email">Email</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Ada Lovelace</td><td>ada@example.com</td></tr>
+    <tr><td>2</td><td>Grace Hopper</td><td>grace@example.com</td></tr>
+    <tr><td>3</td><td>Katherine Johnson</td><td>katherine@example.com</td></tr>
+    <tr><td>4</td><td>Margaret Hamilton</td><td>margaret@example.com</td></tr>
+  </tbody>
 </table>
 `;
 

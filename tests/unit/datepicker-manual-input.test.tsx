@@ -127,4 +127,70 @@ describe('manual picker input', () => {
         expect([dateTime.getFullYear(), dateTime.getMonth(), dateTime.getDate(), dateTime.getHours(), dateTime.getMinutes()])
             .toEqual([2024, 1, 29, 14, 30]);
     });
+
+    it('exposes an uncontrolled commit to FormData during onChange', async () => {
+        container = document.createElement('div');
+        document.body.append(container);
+        root = createRoot(container);
+        const formRef = {current: null as HTMLFormElement | null};
+        const readFormValue = vi.fn(() => new FormData(formRef.current!).get('date'));
+
+        await act(async () => root?.render(
+            <form ref={formRef}>
+                <DatePicker name="date" defaultValue={new Date(2024, 0, 2)} dateFormat="dd/MM/yyyy"
+                            onChange={readFormValue}/>
+            </form>
+        ));
+
+        const input = container.querySelector<HTMLInputElement>('.datepicker-input')!;
+        await typeInto(input, '29/02/2024');
+        await pressEnter(input);
+
+        expect(readFormValue).toHaveReturnedWith('2024-02-29');
+    });
+
+    it('preserves a picker opened immediately after its form is reset', async () => {
+        container = document.createElement('div');
+        document.body.append(container);
+        root = createRoot(container);
+
+        await act(async () => root?.render(<form><DatePicker name="date"/></form>));
+
+        const input = container.querySelector<HTMLInputElement>('.datepicker-input')!;
+        await act(async () => {
+            input.form!.reset();
+            input.click();
+            await new Promise(resolve => setTimeout(resolve, 0));
+        });
+
+        expect(input.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('commits localized date and time using the locale of each React picker', async () => {
+        const onDateChange = vi.fn();
+        const onDateTimeChange = vi.fn();
+        container = document.createElement('div');
+        document.body.append(container);
+        root = createRoot(container);
+
+        await act(async () => root?.render(
+            <>
+                <DatePicker locale="it-IT" dateFormat="medium" onChange={onDateChange}/>
+                <DateTimePicker locale="fr-CA" dateFormat="long" use12Hour={false} onChange={onDateTimeChange}/>
+            </>
+        ));
+
+        const [dateInput, dateTimeInput] = Array.from(container.querySelectorAll<HTMLInputElement>('input'));
+        await typeInto(dateInput, '15 gen 2024');
+        const value = new Date(2024, 1, 29, 14, 30);
+        const date = new Intl.DateTimeFormat('fr-CA', {dateStyle: 'long'}).format(value);
+        const time = new Intl.DateTimeFormat('fr-CA', {hour: 'numeric', minute: '2-digit', hour12: false}).format(value);
+        await typeInto(dateTimeInput, `${date} ${time}`);
+
+        await pressEnter(dateInput);
+        await blur(dateTimeInput);
+
+        expect(onDateChange).toHaveBeenCalledExactlyOnceWith(new Date(2024, 0, 15));
+        expect(onDateTimeChange).toHaveBeenCalledExactlyOnceWith(value);
+    });
 });

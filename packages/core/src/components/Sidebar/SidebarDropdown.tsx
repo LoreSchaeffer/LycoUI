@@ -1,9 +1,9 @@
-import React, {forwardRef, useCallback, useContext, useMemo, useRef, useState} from 'react';
+import React, {forwardRef, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef} from 'react';
 import clsx from 'clsx';
 import {Button} from '../Button/Button';
-import {computeSideFlyoutPosition} from '../../utils/floating';
 import type {PolymorphicProps, PolymorphicRef} from '../../types/polymorphic';
 import {SidebarContext} from './SidebarContext';
+import {SidebarDropdownController} from './sidebar-dropdown';
 
 function extractInitials(children: React.ReactNode): string {
   const text = React.Children.toArray(children).filter((child): child is string | number => typeof child === 'string' || typeof child === 'number').join('');
@@ -22,57 +22,59 @@ export const SidebarDropdown = forwardRef<HTMLLIElement, SidebarDropdownProps>((
 ) => {
     const context = useContext(SidebarContext);
     const isMini = context?.isMini || false;
-    const [isOpen, setIsOpen] = useState(false);
-    const [flyoutStyle, setFlyoutStyle] = useState<React.CSSProperties>({});
+    const rootRef = useRef<HTMLLIElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const flyoutRef = useRef<HTMLDivElement>(null);
+    const controller = useRef<SidebarDropdownController>(null);
+    const miniRef = useRef(isMini);
+    const menuId = useId();
+    const setRootRef = useCallback((element: HTMLLIElement | null) => {
+        rootRef.current = element;
+        if (typeof ref === 'function') return ref(element);
+        if (ref) ref.current = element;
+    }, [ref]);
 
     const renderedIcon = useMemo(() => {
         if (icon) return icon;
         return extractInitials(title);
     }, [icon, title]);
 
-    const toggle = useCallback((e: React.MouseEvent) => {
-        if (isMini) return;
-        e.preventDefault();
-        setIsOpen(p => !p);
-    }, [isMini]);
-
-    const updateFlyoutPosition = useCallback(() => {
-        if (!isMini || !triggerRef.current || !flyoutRef.current) return;
-        setFlyoutStyle({
-            position: 'fixed',
-            width: '12rem',
-            margin: 0,
-            ...computeSideFlyoutPosition(triggerRef.current, flyoutRef.current),
-        });
-    }, [isMini]);
+    useLayoutEffect(() => {
+        if (!rootRef.current || !triggerRef.current || !flyoutRef.current) return;
+        const instance = new SidebarDropdownController(rootRef.current, triggerRef.current, flyoutRef.current, () => miniRef.current);
+        controller.current = instance;
+        return () => {
+            instance.destroy();
+            controller.current = null;
+        };
+    }, []);
+    useLayoutEffect(() => {
+        miniRef.current = isMini;
+        controller.current?.sync();
+    }, [isMini, className]);
 
     return (
         <li
-            ref={ref}
-            className={clsx('sidebar-item', 'sidebar-item', 'sidebar-dropdown', 'sidebar-dropdown', isOpen && 'is-open', className)}
-            onMouseEnter={updateFlyoutPosition}
-            onFocus={updateFlyoutPosition}
+            ref={setRootRef}
+            className={clsx('sidebar-item', 'sidebar-dropdown', className)}
             {...props}
         >
             <Button
                 ref={triggerRef as React.Ref<HTMLButtonElement>}
                 type="button"
                 ghost
-                className="sidebar-dropdown-trigger sidebar-dropdown-trigger"
-                onClick={toggle}
-                aria-expanded={isOpen}
-                aria-haspopup="true"
+                className="sidebar-dropdown-trigger"
+                aria-expanded={false}
+                aria-controls={menuId}
             >
-                <span className="sidebar-icon sidebar-icon">{renderedIcon}</span>
-                {!isMini && <span className="sidebar-label sidebar-label">{title}</span>}
+                <span className="sidebar-icon" aria-hidden="true">{renderedIcon}</span>
+                <span className="sidebar-label">{title}</span>
                 {!isMini && <svg className="sidebar-dropdown-caret sidebar-dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>}
             </Button>
-            <div ref={flyoutRef} className="sidebar-dropdown-menu-wrapper sidebar-dropdown-menu-wrapper" style={isMini ? flyoutStyle : undefined}>
-                <div className="sidebar-dropdown-menu sidebar-dropdown-menu">
+            <div ref={flyoutRef} id={menuId} className="sidebar-dropdown-menu-wrapper" inert aria-hidden="true">
+                <div className="sidebar-dropdown-menu">
                     {children}
                 </div>
             </div>

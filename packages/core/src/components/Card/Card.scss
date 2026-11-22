@@ -1,3 +1,5 @@
+@use "../../styles/tokens/color-variants" as variants;
+
 .card {
   display: flex;
   flex-direction: column;
@@ -99,31 +101,41 @@
     background-image: none;
   }
 
-  // ==========================================================================
-  // COLOR VARIANTS (Solid & Dim)
-  // ==========================================================================
-  &-variant {
-    --card-color-dim: color-mix(in srgb, var(--card-color-base, var(--color-primary)) 15%, transparent);
-    --card-text-color: var(--white);
+}
 
-    &.card-dim {
-      background-color: var(--card-color-dim);
-      border-color: color-mix(in srgb, var(--card-color-base, var(--color-primary)) 25%, transparent);
+@include variants.modifiers('card', '--card-color-base', '--card-color-contrast', '--card-variant-dim');
+
+.card-variant,
+#{variants.selectors('card')} {
+  --card-color-dim: var(--card-variant-dim, var(--color-primary-dim, var(--surface-elevated)));
+  --card-border-dim: var(--color-border-base);
+  --card-text-color: var(--card-color-contrast, #{variants.foreground(variants.palette-color('blue'))});
+
+  @supports (background-color: color-mix(in srgb, black, white)) {
+    --card-color-dim: color-mix(in srgb, var(--card-color-base, var(--color-primary)) 15%, transparent);
+    --card-border-dim: color-mix(in srgb, var(--card-color-base, var(--color-primary)) 25%, transparent);
+  }
+
+  &:not(.card-solid) {
+    background-color: var(--card-color-dim);
+    border-color: var(--card-border-dim);
+  }
+
+  &.card-solid {
+    background-color: var(--card-color-base, var(--color-primary));
+    border-color: var(--card-color-base, var(--color-primary));
+    color: var(--card-text-color);
+
+    p, h1, h2, h3, h4, h5, h6, .text-secondary, .text-muted {
+      color: inherit;
     }
 
-    &.card-solid {
-      background-color: var(--card-color-base, var(--color-primary));
-      border-color: var(--card-color-base, var(--color-primary));
-      color: var(--card-text-color, var(--white));
-
-      p, h1, h2, h3, h4, h5, h6, .text-secondary, .text-muted {
-        color: inherit;
+    .card-header, .card-footer {
+      border-color: var(--color-border-base);
+      @supports (border-color: color-mix(in srgb, black, white)) {
+        border-color: color-mix(in srgb, currentColor 15%, transparent);
       }
-
-      .card-header, .card-footer {
-        border-color: color-mix(in srgb, var(--white) 15%, transparent);
-        background-color: transparent;
-      }
+      background-color: transparent;
     }
   }
 }

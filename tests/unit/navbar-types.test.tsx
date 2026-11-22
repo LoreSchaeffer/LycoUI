@@ -38,4 +38,23 @@ describe('Navbar compound API', () => {
     expect(menu.hidden).toBe(false);
     controller.destroy();
   });
+
+  it('keeps authored collapse state after repeated Vanilla controller teardown', () => {
+    document.body.innerHTML = `
+      <nav class="navbar">
+        <button class="navbar-toggle" style="display: none" aria-controls="panel" aria-expanded="false"></button>
+        <div id="panel" class="navbar-collapse"></div>
+      </nav>`;
+    const navbar = document.querySelector<HTMLElement>('.navbar')!;
+    const toggle = navbar.querySelector<HTMLElement>('.navbar-toggle')!;
+    const panel = navbar.querySelector<HTMLElement>('#panel')!;
+    const controller = new LycoNavbarController(navbar);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    controller.destroy();
+    controller.destroy();
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.classList.contains('is-open')).toBe(false);
+  });
 });

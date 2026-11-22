@@ -11,16 +11,16 @@ export const order = 1;
 
 export const vanillaHtml = `
 <!-- Trigger Button -->
-<button class="btn btn-primary" data-lyco-toggle="modal" data-lyco-target="#basicModal">
+<button type="button" class="btn btn-primary" data-lyco-toggle="modal" data-lyco-target="#basicModal">
     Edit Profile
 </button>
 
 <!-- Modal -->
-<div class="modal hidden" id="basicModal" tabindex="-1">
+<dialog class="modal" id="basicModal" aria-labelledby="basic-modal-title">
     <div class="modal-dialog modal-dialog-md modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 class="modal-title">Edit Profile</h3>
+                <h3 class="modal-title" id="basic-modal-title">Edit Profile</h3>
                 <button type="button" class="modal-close" data-lyco-dismiss="modal" aria-label="Close">
                     <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
@@ -36,12 +36,12 @@ export const vanillaHtml = `
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-neutral" data-lyco-dismiss="modal">Cancel</button>
-                <button class="btn btn-primary">Save Changes</button>
+                <button type="button" class="btn btn-neutral" data-lyco-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary">Save Changes</button>
             </div>
         </div>
     </div>
-</div>
+</dialog>
 `;
 
 export default function BasicExample() {
@@ -50,7 +50,11 @@ export default function BasicExample() {
     return (
         <Row>
             <Col span={6}>
-                <Button variant="primary" onClick={() => setIsOpen(true)}>
+                <Button variant="primary" onClick={(event) => {
+                    // Some browsers leave clicked buttons unfocused. Set the Modal return target explicitly.
+                    event.currentTarget.focus();
+                    setIsOpen(true);
+                }}>
                     Edit Profile
                 </Button>
 

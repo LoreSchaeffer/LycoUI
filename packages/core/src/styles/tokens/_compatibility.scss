@@ -1,0 +1,6 @@
+@mixin color-mix($property, $fallback, $enhanced) {
+  #{$property}: #{$fallback};
+  @supports (color: color-mix(in srgb, red, blue)) {
+    #{$property}: #{$enhanced};
+  }
+}

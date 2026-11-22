@@ -1,0 +1,59 @@
+@use "sass:map";
+@use "../../styles/tokens/colors";
+@use "../../styles/tokens/color-variants" as variant;
+
+@function on-surface($palette, $base, $theme) {
+  @each $step in 500, 400, 300, 200, 100 {
+    $ink: variant.palette-color($palette, $step, $theme);
+    $readable: true;
+    @each $candidate, $scale in colors.$neutral-scales {
+      $surface: map.get($scale, 800);
+      // Check the brightest built-in surface, including ghost hover and active tints.
+      $tinted: variant.mix($base, $surface, 25%);
+      @if variant.contrast($ink, $surface) < 4.55 or variant.contrast($ink, $tinted) < 4.55 {
+        $readable: false;
+      }
+    }
+    @if $readable { @return $ink; }
+  }
+  @return white;
+}
+
+@function hover-tint($base, $ink, $preferred, $weight) {
+  @if variant.contrast($ink, variant.mix($base, $preferred, $weight)) >= 4.55 {
+    @return $preferred;
+  }
+  @if $preferred == white { @return black; }
+  @return white;
+}
+
+@mixin tones($palette, $theme: 'slate') {
+  $base: variant.palette-color($palette, 500, $theme);
+  $ink: variant.foreground($base);
+  $preferred-hover: white;
+  @if $palette == 'white' { $preferred-hover: black; }
+  --_btn-on-fill: #{$ink};
+  --_btn-on-surface: #{on-surface($palette, $base, $theme)};
+  --_btn-hover-tint: #{hover-tint($base, $ink, $preferred-hover, 85%)};
+  --_btn-active-tint: #{hover-tint($base, $ink, black, 80%)};
+}
+
+@mixin modifiers {
+  @each $name, $palette in variant.$variants {
+    .btn-#{$name} {
+      --btn-color-base: #{variant.token($name)};
+      @include tones($palette);
+    }
+  }
+  .btn-base {
+    --btn-color-base: #{variant.token('primary')};
+  }
+
+  @each $theme, $scale in colors.$neutral-scales {
+    @if $theme != 'slate' {
+      html[data-theme='#{$theme}'] :is(.btn-secondary, .btn-neutral) {
+        @include tones('neutral', $theme);
+      }
+    }
+  }
+}

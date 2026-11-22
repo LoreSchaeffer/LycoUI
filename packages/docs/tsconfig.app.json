@@ -18,15 +18,6 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
-    /* Monorepo Path Resolution */
-    "paths": {
-      "@loreschaeffer/lyco-ui": [
-        "../core/src/index.ts"
-      ],
-      "@loreschaeffer/lyco-ui/*": [
-        "../core/src/*"
-      ]
-    },
     /* SPA Build Settings */
     "noEmit": true,
     "jsx": "react-jsx",

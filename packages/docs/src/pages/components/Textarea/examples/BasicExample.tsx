@@ -1,7 +1,7 @@
 import {Col, Row, Textarea} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Basic Textarea';
-export const description = 'A standard Textarea component with and without a floating label.';
+export const description = <p>Use a native <code>textarea</code> with the <code>textarea-custom</code> class in HTML. Add <code>data-label</code> for a floating label, or associate a separate label with the native field.</p>;
 export const order = 1;
 
 export default function BasicExample() {
@@ -22,19 +22,10 @@ export default function BasicExample() {
 
 export const vanillaHtml = `
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea">
-      <textarea class="textarea-field" placeholder="Write something..."></textarea>
-    </div>
-  </div>
+  <textarea class="textarea-custom" name="summary" aria-label="Project summary" placeholder="Write something..."></textarea>
 </div>
 
 <div class="mb-4">
-  <div class="textarea-wrapper">
-    <div class="textarea">
-      <textarea id="msg-input" class="textarea-field" placeholder="Type your message here"></textarea>
-      <label class="textarea-label" for="msg-input">Your Message</label>
-    </div>
-  </div>
+  <textarea class="textarea-custom" name="message" data-label="Your Message" data-resize="vertical" placeholder="Type your message here"></textarea>
 </div>
 `;

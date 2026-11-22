@@ -1,10 +1,16 @@
+@use "../../styles/tokens/color-variants" as variants;
+
 .badge {
-  // Consume the injected variable with a fallback
   --badge-bg: var(--badge-color-base, var(--color-primary));
-  --badge-text-color: var(--badge-color-contrast, var(--white));
-  --badge-bg-dim: color-mix(in srgb, var(--badge-color-base, var(--color-primary)) 15%, transparent);
+  --badge-text-color: var(--badge-color-contrast, #{variants.foreground(variants.palette-color('blue'))});
+  --badge-bg-dim: var(--badge-variant-dim, var(--color-primary-dim, var(--surface-elevated)));
   --badge-text-color-dim: var(--badge-color-base, var(--color-primary));
-  --badge-border-dim: color-mix(in srgb, var(--badge-color-base, var(--color-primary)) 25%, transparent);
+  --badge-border-dim: var(--color-border-base);
+
+  @supports (background-color: color-mix(in srgb, black, white)) {
+    --badge-bg-dim: color-mix(in srgb, var(--badge-bg) 15%, transparent);
+    --badge-border-dim: color-mix(in srgb, var(--badge-bg) 25%, transparent);
+  }
 
   display: inline-flex;
   align-items: center;
@@ -44,3 +50,5 @@
   }
 
 }
+
+@include variants.modifiers('badge', '--badge-color-base', '--badge-color-contrast', '--badge-variant-dim');

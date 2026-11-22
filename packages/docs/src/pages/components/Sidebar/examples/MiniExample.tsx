@@ -1,5 +1,5 @@
 import {Button, Col, Row, Sidebar} from '@loreschaeffer/lyco-ui';
-import React, {useState} from 'react';
+import React, {useId, useState} from 'react';
 
 export const title = 'Mini Mode & Dropdowns';
 export const description = <p>Toggle the <code>isMini</code> prop to collapse the sidebar into an icon-only mode. In standard mode, dropdowns act as an accordion. In mini mode, they transform into floating fly-out menus to preserve space.
@@ -7,9 +7,10 @@ export const description = <p>Toggle the <code>isMini</code> prop to collapse th
 export const order = 3;
 
 export const vanillaHtml = `
+<button type="button" class="btn btn-outline" data-lyco-toggle="sidebar-mini"
+        data-lyco-target="#mini-sidebar" aria-controls="mini-sidebar" aria-pressed="true">Toggle mini mode</button>
 <div style="display: flex; height: 500px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-xl); overflow: hidden;">
-  <!-- Remove .is-mini to expand -->
-  <aside class="sidebar sidebar-fixed is-mini" style="position: relative;">
+  <aside id="mini-sidebar" class="sidebar sidebar-fixed is-mini" style="position: relative;">
     <div class="sidebar-header">
       <span class="sidebar-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
@@ -30,14 +31,14 @@ export const vanillaHtml = `
         
         <!-- Accordion / Flyout Dropdown -->
         <li class="sidebar-item sidebar-dropdown">
-          <button class="sidebar-dropdown-trigger" aria-expanded="false">
-            <span class="sidebar-icon">
+          <button type="button" class="sidebar-dropdown-trigger" aria-expanded="false" aria-controls="mini-sidebar-customers">
+            <span class="sidebar-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             </span>
             <span class="sidebar-label">Customers</span>
             <svg class="sidebar-dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </button>
-          <div class="sidebar-dropdown-menu-wrapper">
+          <div class="sidebar-dropdown-menu-wrapper" id="mini-sidebar-customers" inert>
             <div class="sidebar-dropdown-menu">
               <a href="#" class="sidebar-dropdown-item">Active Users</a>
               <a href="#" class="sidebar-dropdown-item">Archived</a>
@@ -63,17 +64,19 @@ export const vanillaHtml = `
 
 export default function MiniExample() {
     const [isMini, setIsMini] = useState(true);
+    const sidebarId = useId();
 
     return (
         <Row>
             <Col span={12}>
                 <div style={{marginBottom: '1rem'}}>
-                    <Button onClick={() => setIsMini(!isMini)} outlined>
+                    <Button type="button" aria-controls={sidebarId} aria-pressed={isMini} onClick={() => setIsMini(!isMini)} outlined>
                         Toggle Mini Mode: {isMini ? 'ON' : 'OFF'}
                     </Button>
                 </div>
                 <div style={{height: '500px', display: 'flex', border: '1px solid var(--color-border-subtle)', borderRadius: 'var(--radius-xl)', overflow: 'hidden'}}>
                     <Sidebar
+                        id={sidebarId}
                         isMini={isMini}
                         style={{position: 'relative', height: '100%'}} // override fixed position for inline docs
                     >
@@ -140,7 +143,7 @@ export default function MiniExample() {
                         <p className="text-secondary mb-4">Interact with the "Customers" or "Settings" menus.</p>
                         <p className="text-muted text-sm">
                             In Standard mode, they expand vertically pushing other items down.
-                            In Mini Mode, hover over the icons to reveal a floating submenu that overlaps this content!
+                            In mini mode, tap the icon or press Enter to open its submenu. Mouse users can also hover over the icon.
                         </p>
                     </div>
                 </div>

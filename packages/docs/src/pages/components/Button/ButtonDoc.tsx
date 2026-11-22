@@ -14,7 +14,7 @@ const ButtonDoc: React.FC = () => {
         <DocTemplate
             title="Button"
             description={<p>Custom button styles for actions in forms, dialogs, and more with support for multiple sizes, states, icons, and dynamic color scaling.</p>}
-            a11yNotes={`Uses the native \`<button>\` element. State changes (disabled, loading) are correctly reflected via the \`disabled\` attribute and \`aria-disabled\`. Loading spinners use \`aria-hidden="true"\`.`}
+            a11yNotes={`Use native disabled and aria-busy="true" while a button is loading. Keep its visible label and hide the decorative spinner with aria-hidden="true". Set type="submit" for form submission and type="button" for other actions, including toggles. Keep aria-pressed on a toggle to communicate its current state. When a link must be unavailable, remove its href and use role="link" and aria-disabled="true" until navigation is available again.`}
             exampleModules={exampleModules}
             rawSources={rawSources}
             apiConfig={apiConfig}

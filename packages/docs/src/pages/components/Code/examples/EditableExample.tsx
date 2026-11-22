@@ -2,11 +2,11 @@ import {useState} from 'react';
 import {Code, Col, Row} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Editable Code Block';
-export const description = <p>Setting <code>editable</code> to true overlays a transparent textarea. You can edit the code, and syntax highlighting updates in real-time.</p>;
+export const description = <p>Set <code>editable</code> in React or place a <code>.code-textarea</code> in the HTML block. The editor stays readable while syntax highlighting loads.</p>;
 export const order = 4;
 export const vanillaHtml = `
 <div class="code-block" data-language="typescript" data-editable="true">
-  <textarea class="code-textarea">interface User { id: number; }</textarea>
+  <textarea class="code-textarea" aria-label="Code editor" spellcheck="false">interface User { id: number; }</textarea>
 </div>
 `;
 

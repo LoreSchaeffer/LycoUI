@@ -7,21 +7,17 @@ export const description = "Dropdown items can include icons for better visual s
 export const order = 2;
 
 export const vanillaHtml = `
-<div class="dropdown-menu" id="dropdown-icons">
-  <button aria-label="More options" style="background: transparent; border: none; cursor: pointer; padding: 4px;" aria-haspopup="menu" aria-expanded="false" aria-controls="dropdown-icons-menu" onclick="this.classList.toggle('is-open'); this.nextElementSibling.hidden = !this.nextElementSibling.hidden">
-    <svg>...</svg>
+<div class="dropdown">
+  <button type="button" class="dropdown-trigger" aria-label="More options" data-lyco-toggle="dropdown" data-lyco-target="#dropdown-icons-menu">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+    </svg>
   </button>
   <div class="dropdown-menu" id="dropdown-icons-menu" role="menu" hidden>
-    <div class="dropdown-item" role="menuitem" tabindex="0">
-      <svg>...</svg> Edit
-    </div>
-    <div class="dropdown-item" role="menuitem" tabindex="0">
-      <svg>...</svg> Duplicate
-    </div>
+    <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="edit">Edit</button>
+    <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="duplicate">Duplicate</button>
     <div class="dropdown-divider" role="separator"></div>
-    <div class="dropdown-item dropdown-item-destructive" role="menuitem" tabindex="0">
-      <svg>...</svg> Delete
-    </div>
+    <button type="button" class="dropdown-item dropdown-item-destructive" role="menuitem" data-lyco-command="delete">Delete</button>
   </div>
 </div>
 `;

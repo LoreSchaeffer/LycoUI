@@ -1,5 +1,7 @@
 import {forwardRef, type KeyboardEvent, memo, useCallback, useEffect, useMemo, useState} from 'react';
 import {CalendarGrid} from './CalendarGrid.tsx';
+import {calendarDay, calendarDays, calendarMonth, calendarWeekdays, moveCalendarFocus} from './calendar-model';
+import {clampDate} from './date-model';
 
 export interface CalendarProps {
     /** The month/year currently displayed in the calendar. */
@@ -20,42 +22,6 @@ export interface CalendarProps {
     onNextMonth: () => void;
 }
 
-const stripTime = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-/** Build the 6×7 grid of days for a given month view. */
-const buildDayGrid = (viewDate: Date): Date[] => {
-    const year = viewDate.getFullYear();
-    const month = viewDate.getMonth();
-
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-
-    // ISO week: Monday = 0 … Sunday = 6
-    const startOffset = (firstDay.getDay() + 6) % 7;
-    const endOffset = (7 - ((lastDay.getDay() + 1) % 7)) % 7;
-
-    const days: Date[] = [];
-
-    for (let i = startOffset; i > 0; i--) {
-        days.push(new Date(year, month, 1 - i));
-    }
-    for (let d = 1; d <= lastDay.getDate(); d++) {
-        days.push(new Date(year, month, d));
-    }
-    for (let i = 1; i <= endOffset; i++) {
-        days.push(new Date(year, month + 1, i));
-    }
-
-    // Always return exactly 6 rows (42 cells)
-    while (days.length < 42) {
-        const last = days[days.length - 1];
-        days.push(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1));
-    }
-
-    return days;
-};
-
-const DAY_NAMES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const MONTH_FORMATTER = new Intl.DateTimeFormat(undefined, {month: 'long', year: 'numeric'});
 
 /**
@@ -72,16 +38,16 @@ const Calendar = memo(forwardRef<HTMLDivElement, CalendarProps>(function Calenda
                                                                                       onPrevMonth,
                                                                                       onNextMonth,
                                                                                   }, ref) {
-    const today = useMemo(() => stripTime(new Date()), []);
-    const selectedNorm = useMemo(() => selectedDate ? stripTime(selectedDate) : null, [selectedDate]);
-    const minNorm = useMemo(() => minDate ? stripTime(minDate) : null, [minDate]);
-    const maxNorm = useMemo(() => maxDate ? stripTime(maxDate) : null, [maxDate]);
+    const today = useMemo(() => calendarDay(new Date()), []);
+    const selectedNorm = useMemo(() => selectedDate ? calendarDay(selectedDate) : null, [selectedDate]);
+    const minNorm = useMemo(() => minDate ? calendarDay(minDate) : null, [minDate]);
+    const maxNorm = useMemo(() => maxDate ? calendarDay(maxDate) : null, [maxDate]);
 
-    const days = useMemo(() => buildDayGrid(viewDate), [viewDate]);
+    const days = useMemo(() => calendarDays(viewDate), [viewDate]);
 
     const [focusedDay, setFocusedDay] = useState<Date>(() => {
-        if (selectedDate) return stripTime(selectedDate);
-        return stripTime(viewDate);
+        if (selectedDate) return calendarDay(selectedDate);
+        return calendarDay(viewDate);
     });
 
     // Update focusedDay when viewDate changes (month navigation)
@@ -94,7 +60,7 @@ const Calendar = memo(forwardRef<HTMLDivElement, CalendarProps>(function Calenda
     }, [viewDate]);
 
     const isDateDisabled = useCallback((d: Date): boolean => {
-        const n = stripTime(d);
+        const n = calendarDay(d);
         if (minNorm && n < minNorm) return true;
         if (maxNorm && n > maxNorm) return true;
         return false;
@@ -102,59 +68,25 @@ const Calendar = memo(forwardRef<HTMLDivElement, CalendarProps>(function Calenda
 
     const handleSelectDay = useCallback((d: Date) => {
         if (isDateDisabled(d)) return;
-        setFocusedDay(stripTime(d));
+        setFocusedDay(calendarDay(d));
         onSelectDate(d);
     }, [isDateDisabled, onSelectDate]);
 
     const handleGridKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
-        let nextDay: Date | null = null;
-
-        switch (e.key) {
-            case 'ArrowLeft':
-                e.preventDefault();
-                nextDay = new Date(focusedDay.getFullYear(), focusedDay.getMonth(), focusedDay.getDate() - 1);
-                break;
-            case 'ArrowRight':
-                e.preventDefault();
-                nextDay = new Date(focusedDay.getFullYear(), focusedDay.getMonth(), focusedDay.getDate() + 1);
-                break;
-            case 'ArrowUp':
-                e.preventDefault();
-                nextDay = new Date(focusedDay.getFullYear(), focusedDay.getMonth(), focusedDay.getDate() - 7);
-                break;
-            case 'ArrowDown':
-                e.preventDefault();
-                nextDay = new Date(focusedDay.getFullYear(), focusedDay.getMonth(), focusedDay.getDate() + 7);
-                break;
-            case 'PageUp':
-                e.preventDefault();
-                onPrevMonth();
-                break;
-            case 'PageDown':
-                e.preventDefault();
-                onNextMonth();
-                break;
-            case 'Enter':
-            case ' ':
-                e.preventDefault();
-                if (!isDateDisabled(focusedDay)) {
-                    handleSelectDay(focusedDay);
-                }
-                break;
-            default:
-                return;
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSelectDay(focusedDay);
+            return;
         }
-
-        if (nextDay) {
-            setFocusedDay(stripTime(nextDay));
-            // Navigate months if needed
-            if (nextDay.getMonth() < viewDate.getMonth() || nextDay.getFullYear() < viewDate.getFullYear()) {
-                onPrevMonth();
-            } else if (nextDay.getMonth() > viewDate.getMonth() || nextDay.getFullYear() > viewDate.getFullYear()) {
-                onNextMonth();
-            }
-        }
-    }, [focusedDay, viewDate, isDateDisabled, handleSelectDay, onPrevMonth, onNextMonth]);
+        const nextDay = moveCalendarFocus(focusedDay, e.key);
+        if (!nextDay) return;
+        e.preventDefault();
+        const target = clampDate(nextDay, minNorm ?? undefined, maxNorm ?? undefined);
+        setFocusedDay(target);
+        const difference = calendarMonth(target) - calendarMonth(viewDate);
+        if (difference < 0) onPrevMonth();
+        else if (difference > 0) onNextMonth();
+    }, [focusedDay, viewDate, minNorm, maxNorm, handleSelectDay, onPrevMonth, onNextMonth]);
 
     const monthYearLabel = useMemo(() => MONTH_FORMATTER.format(viewDate), [viewDate]);
 
@@ -198,7 +130,7 @@ const Calendar = memo(forwardRef<HTMLDivElement, CalendarProps>(function Calenda
 
             <CalendarGrid
                 rows={rows}
-                dayNames={DAY_NAMES}
+                dayNames={calendarWeekdays}
                 label={monthYearLabel}
                 focusedDayTime={focusedDayTime}
                 selectedDayTime={selectedNorm?.getTime()}

@@ -2,6 +2,12 @@
   position: relative;
   width: 100%;
 
+  &-arrow[hidden],
+  &-dots[hidden],
+  &-dot[hidden] {
+    display: none;
+  }
+
   &-track {
     display: flex;
     overflow-x: auto;
@@ -21,6 +27,8 @@
     min-width: 0;
     transition: opacity var(--duration-normal) var(--ease-default),
     transform var(--duration-normal) var(--ease-default);
+
+    &[inert] { pointer-events: none; }
   }
 
   &-center-mode {

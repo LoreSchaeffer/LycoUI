@@ -1,26 +1,34 @@
-import {useEffect, useRef, useState, type KeyboardEvent, type PointerEvent} from 'react';
-import {SidebarResizeController} from './SidebarResizeController';
+import {useLayoutEffect, useRef, useState} from 'react';
+import {bindSidebarResize} from './SidebarResizeController';
 
-export function useSidebarResize({initialWidth = 256, minWidth = 200, maxWidth = 400}: {initialWidth?: number; minWidth?: number; maxWidth?: number}) {
+interface ResizeOptions {
+  initialWidth: number;
+  minWidth: number;
+  maxWidth: number;
+  enabled: boolean;
+}
+
+export function useSidebarResize({initialWidth, minWidth, maxWidth, enabled}: ResizeOptions) {
   const [width, setWidth] = useState(initialWidth);
   const [isResizing, setIsResizing] = useState(false);
-  const controller = useRef<SidebarResizeController | null>(null);
-  if (!controller.current) controller.current = new SidebarResizeController({initialWidth, minWidth, maxWidth, onChange: setWidth});
+  const widthRef = useRef(width);
+  const handle = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => controller.current?.destroy(), []);
+  useLayoutEffect(() => {
+    const element = handle.current;
+    if (!enabled || !element?.parentElement) return;
+    const binding = bindSidebarResize(element, element.parentElement, {
+      initialWidth: widthRef.current,
+      minWidth,
+      maxWidth,
+      onChange: next => {
+        widthRef.current = next;
+        setWidth(next);
+      },
+      onResizeState: setIsResizing,
+    });
+    return () => binding.destroy();
+  }, [enabled, minWidth, maxWidth]);
 
-  const begin = (event: PointerEvent<HTMLElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setIsResizing(true);
-    controller.current?.begin(event.clientX);
-  };
-  const move = (event: PointerEvent<HTMLElement>) => controller.current?.move(event.clientX);
-  const end = () => { controller.current?.end(); setIsResizing(false); };
-  const keyboard = (event: KeyboardEvent<HTMLElement>) => {
-    const delta = event.key === 'ArrowLeft' ? -10 : event.key === 'ArrowRight' ? 10 : 0;
-    if (!delta) return;
-    event.preventDefault();
-    controller.current?.set(width + delta);
-  };
-  return {width, isResizing, begin, move, end, keyboard};
+  return {handle, width, minWidth, maxWidth, isResizing};
 }

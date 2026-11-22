@@ -6,7 +6,7 @@ export const description = <p>When modals become too long for the user's viewpor
 export const order = 3;
 
 export const vanillaHtml = `
-<div class="modal hidden" id="scrollModal" tabindex="-1">
+<dialog class="modal" id="scrollModal" aria-label="Scrollable Modal">
     <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">...</div>
@@ -16,7 +16,7 @@ export const vanillaHtml = `
             <div class="modal-footer">...</div>
         </div>
     </div>
-</div>
+</dialog>
 `;
 
 export default function ScrollingExample() {

@@ -6,42 +6,26 @@ export const description = "A dropdown menu featuring nested submenus. Submenus 
 export const order = 4;
 
 export const vanillaHtml = `
-<div class="dropdown-menu" id="dropdown-nested">
-  <button class="btn btn-base btn-md" aria-haspopup="menu" aria-expanded="false" aria-controls="dropdown-nested-menu" onclick="this.classList.toggle('is-open'); this.nextElementSibling.hidden = !this.nextElementSibling.hidden">
-    Share
-  </button>
-  <div class="dropdown-menu" id="dropdown-nested-menu" role="menu" hidden>
-    <div class="dropdown-item" role="menuitem" tabindex="0">Copy Link</div>
+<button type="button" class="btn btn-base" data-lyco-toggle="dropdown" data-lyco-target="#dropdown-nested-menu">Share</button>
+<template id="dropdown-nested-menu">
+  <div class="dropdown-menu" role="menu">
+    <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="copy">Copy Link</button>
     <div class="dropdown-divider" role="separator"></div>
-    
-    <div class="dropdown-submenu" onmouseenter="this.querySelector('.dropdown-submenu-content').classList.add('is-open')" onmouseleave="this.querySelector('.dropdown-submenu-content').classList.remove('is-open')">
-      <button type="button" class="dropdown-submenu-trigger" aria-haspopup="true" aria-expanded="false">
-        <span>Send via...</span>
-        <svg class="dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
+    <button type="button" class="dropdown-submenu-trigger" role="menuitem" data-lyco-submenu="#dropdown-send-via">Send via...</button>
+    <template id="dropdown-send-via">
       <div class="dropdown-submenu-content" role="menu">
-        <div class="dropdown-item" role="menuitem" tabindex="0">Email</div>
-        <div class="dropdown-item" role="menuitem" tabindex="0">Messages</div>
-        <div class="dropdown-item" role="menuitem" tabindex="0">WhatsApp</div>
+        <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="email">Email</button>
+        <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="messages">Messages</button>
       </div>
-    </div>
-    
-    <div class="dropdown-submenu" onmouseenter="this.querySelector('.dropdown-submenu-content').classList.add('is-open')" onmouseleave="this.querySelector('.dropdown-submenu-content').classList.remove('is-open')">
-      <button type="button" class="dropdown-submenu-trigger" aria-haspopup="true" aria-expanded="false">
-        <span>Social Media</span>
-        <svg class="dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
+    </template>
+    <button type="button" class="dropdown-submenu-trigger" role="menuitem" data-lyco-submenu="#dropdown-social">Social Media</button>
+    <template id="dropdown-social">
       <div class="dropdown-submenu-content" role="menu">
-        <div class="dropdown-item" role="menuitem" tabindex="0">Twitter</div>
-        <div class="dropdown-item" role="menuitem" tabindex="0">LinkedIn</div>
+        <button type="button" class="dropdown-item" role="menuitem" data-lyco-command="linkedin">LinkedIn</button>
       </div>
-    </div>
+    </template>
   </div>
-</div>
+</template>
 `;
 
 export default function NestedExample() {

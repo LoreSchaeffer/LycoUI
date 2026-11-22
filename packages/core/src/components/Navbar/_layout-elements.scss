@@ -1,3 +1,4 @@
+@use "../../styles/tokens/compatibility";
 @use "./layout-core" as base;
 
 .navbar {
@@ -140,7 +141,7 @@
 
     &.is-active {
       color: var(--color-text-primary);
-      background-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+      @include compatibility.color-mix(background-color, rgba(255, 255, 255, 0.05), color-mix(in srgb, var(--color-text-primary) 5%, transparent));
       font-weight: var(--font-weight-semibold);
 
       // Bottom border indicator for horizontal navs (added in expand breakpoint)

@@ -50,7 +50,7 @@ export const inputProps: PropDefinition[] = [
         name: 'loading',
         type: 'boolean',
         defaultValue: 'false',
-        description: 'Displays a spinner in place of an icon. Follows the same placement logic as Button.',
+        description: 'Shows a spinner and marks the input busy. While loading, the native input is disabled and its value is excluded from form submission. The value remains available when loading ends.',
     },
     {
         name: 'spinnerType',

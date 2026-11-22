@@ -1,6 +1,7 @@
+@use "../../styles/tokens/compatibility";
 .alert {
   --alert-color-base: var(--alert-color-base, var(--color-primary));
-  --alert-bg: color-mix(in srgb, var(--alert-color-base) 12%, transparent);
+  @include compatibility.color-mix(--alert-bg, var(--color-bg-surface, #111827), color-mix(in srgb, var(--alert-color-base) 12%, transparent));
   --alert-text: var(--color-text-primary);
   --alert-border: var(--alert-color-base);
   --alert-radius: var(--radius-md);

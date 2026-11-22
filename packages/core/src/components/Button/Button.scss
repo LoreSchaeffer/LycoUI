@@ -1,9 +1,23 @@
+@use "./Button.colors" as palette;
+
 .btn {
-  // Consume the injected variable with fallback
+  @include palette.tones('blue');
+
   --btn-bg: var(--btn-color-base, var(--color-primary));
-  --btn-bg-hover: color-mix(in srgb, var(--btn-color-base, var(--color-primary)) 85%, white);
-  --btn-bg-active: color-mix(in srgb, var(--btn-color-base, var(--color-primary)) 85%, black);
-  --btn-text: var(--btn-color-contrast, var(--white));
+  --btn-bg-hover: var(--btn-bg);
+  --btn-bg-active: var(--btn-bg);
+  --btn-text: var(--btn-color-contrast, var(--_btn-on-fill));
+  --btn-text-on-surface: var(--btn-color-on-surface, var(--_btn-on-surface));
+  --btn-focus-color: var(--btn-text-on-surface);
+  --btn-ghost-hover: transparent;
+  --btn-ghost-active: transparent;
+
+  @supports (background-color: color-mix(in srgb, black, white)) {
+    --btn-bg-hover: color-mix(in srgb, var(--btn-bg) 85%, var(--_btn-hover-tint));
+    --btn-bg-active: color-mix(in srgb, var(--btn-bg) 80%, var(--_btn-active-tint));
+    --btn-ghost-hover: color-mix(in srgb, var(--btn-bg) 15%, transparent);
+    --btn-ghost-active: color-mix(in srgb, var(--btn-bg) 25%, transparent);
+  }
 
   display: inline-flex;
   align-items: center;
@@ -34,9 +48,13 @@
   color: var(--btn-text);
   border-color: transparent;
 
-  &:focus-visible {
-    box-shadow: 0 0 0 2px var(--color-bg-root), 0 0 0 var(--spacing-1, 4px) var(--btn-bg, var(--color-primary));
-    color: var(--btn-text);
+  &:focus {
+    outline: 2px solid var(--btn-focus-color);
+    outline-offset: 2px;
+  }
+
+  &:focus:not(:focus-visible) {
+    outline: none;
   }
 
   &:hover:not(:disabled) {
@@ -95,17 +113,11 @@
   // ==========================================================================
   // STYLES (Solid is default, Outlined, Ghost)
   // ==========================================================================
-  &-white {
-    --btn-bg: var(--color-white, #ffffff);
-    --btn-bg-hover: var(--neutral-500, #62666d);
-    --btn-bg-active: color-mix(in srgb, var(--neutral-500, #62666d) 85%, black);
-    --btn-text: var(--neutral-950, #0f1011);
-  }
-
-  &-outline {
+  &-outline,
+  &-outlined {
     background-color: transparent;
-    border-color: var(--btn-bg);
-    color: var(--btn-bg);
+    border-color: var(--btn-text-on-surface);
+    color: var(--btn-text-on-surface);
 
     &:hover:not(:disabled) {
       background-color: var(--btn-bg);
@@ -122,15 +134,16 @@
   &-ghost {
     background-color: transparent;
     border-color: transparent;
-    color: var(--btn-bg);
+    color: var(--btn-text-on-surface);
 
     &:hover:not(:disabled) {
-      background-color: color-mix(in srgb, var(--btn-bg) 15%, transparent);
-      color: var(--btn-bg);
+      background-color: var(--btn-ghost-hover);
+      color: var(--btn-text-on-surface);
     }
 
     &:active:not(:disabled) {
-      background-color: color-mix(in srgb, var(--btn-bg) 25%, transparent);
+      background-color: var(--btn-ghost-active);
+      color: var(--btn-text-on-surface);
     }
   }
 
@@ -170,6 +183,8 @@
   }
 }
 
+@include palette.modifiers;
+
 // Spinner inside button — scoped outside .btn to avoid BEM nesting issues.
 .btn .btn-spinner {
   color: currentColor;
@@ -177,6 +192,9 @@
   height: 1.15em;
 
   // Override the default spinner track to match the button's text color perfectly
-  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  border-color: transparent;
+  @supports (border-color: color-mix(in srgb, black, white)) {
+    border-color: color-mix(in srgb, currentColor 30%, transparent);
+  }
   border-top-color: currentColor;
 }

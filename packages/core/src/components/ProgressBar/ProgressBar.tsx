@@ -1,5 +1,5 @@
 import './ProgressBar.scss';
-import React, {type CSSProperties, forwardRef, memo} from 'react';
+import React, {forwardRef, memo} from 'react';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from '../../types/types';
 
@@ -39,6 +39,7 @@ export const ProgressBar = memo(forwardRef<HTMLDivElement, ProgressBarProps>(
             <div
                 className={clsx(
                     'progress',
+                    `progress-${variant}`,
                     `progress-${size}`,
                     className
                 )}
@@ -47,10 +48,7 @@ export const ProgressBar = memo(forwardRef<HTMLDivElement, ProgressBarProps>(
                 aria-valuemin={0}
                 aria-valuemax={max}
                 ref={ref}
-                style={{
-                    '--progress-color-base': `var(--${variant}-500, var(--color-${variant}))`,
-                    ...style
-                } as CSSProperties}
+                style={style}
                 {...props}
             >
                 <div

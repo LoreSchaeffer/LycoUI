@@ -13,9 +13,9 @@ const SelectDoc: React.FC = () => {
     return (
         <DocTemplate
             title="Select"
-            description={<p>A fully accessible custom select dropdown with support for icons, spacers, and keyboard navigation. Automatically degrades to a styled native select in Vanilla HTML environments.</p>}
+            description={<p>Choose from a list of options with optional search, icons, and custom values. Vanilla uses a native <code>&lt;select class="select-custom"&gt;</code> for form submission and enhances it when the JavaScript bundle loads.</p>}
             importCode="import { Select } from '@loreschaeffer/lyco-ui';"
-            a11yNotes={`Custom select mimics the native \`<select>\` using \`role="listbox"\` and \`role="option"\`. Fully supports \`ArrowUp\`, \`ArrowDown\`, \`Enter\`, and \`Escape\`. The trigger has \`aria-haspopup="listbox"\`.`}
+            a11yNotes="Give each Select a label. In React, pass an id for an associated label or an aria-label. Vanilla also uses labels linked to the native select. Use the arrow keys to move, Enter to select, Escape to cancel edits, and Tab to leave the control."
             exampleModules={exampleModules}
             rawSources={rawSources}
             apiConfig={apiConfig}

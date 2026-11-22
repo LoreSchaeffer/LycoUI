@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import {Table} from '../Table';
 import {Select, type SelectOption} from '../Select';
 import {Pagination} from '../Pagination';
-import {deriveRows} from './data-model.ts';
+import {adjacentRow, DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZES, deriveRows, positiveInteger} from './data-model.ts';
 import {useRowSelection} from './useRowSelection.ts';
 import {useRowReorder} from './useRowReorder.ts';
 import {DataTableToolbar} from './DataTableToolbar.tsx';
@@ -25,9 +25,6 @@ const DragHandleIcon = () => (
 );
 
 
-const DEFAULT_PAGE_SIZES = [10, 25, 50, 100];
-
-
 function DataTableInner<T>(
     {
         columns,
@@ -43,7 +40,7 @@ function DataTableInner<T>(
         onSortChange,
 
         pageSizeOptions = DEFAULT_PAGE_SIZES,
-        defaultPageSize = 25,
+        defaultPageSize = DEFAULT_PAGE_SIZE,
         onPageChange,
         onPageSizeChange,
         paginationPosition = 'top',
@@ -84,7 +81,7 @@ function DataTableInner<T>(
         defaultSortColumn ?? columns.find(c => c.sortable !== false)?.id
     );
     const [sortDirection, setSortDirection] = useState<SortDirection>(defaultSortDirection);
-    const [pageSize, setPageSize] = useState(defaultPageSize);
+    const [pageSize, setPageSize] = useState(positiveInteger(defaultPageSize) ?? DEFAULT_PAGE_SIZE);
     const [currentPage, setCurrentPage] = useState(1);
 
     const {keys: activeSelectedKeys, toggle: toggleSelection, toggleAll: toggleAllSelection} = useRowSelection(selectedRowKeys, defaultSelectedRowKeys, onSelectionChange);
@@ -112,17 +109,12 @@ function DataTableInner<T>(
 
     const handleSort = useCallback((columnId: string) => {
         if (isDragEnabled) return;
-
-        setSortColumn(prev => {
-            const newDirection = prev === columnId
-                ? (sortDirection === 'asc' ? 'desc' : 'asc')
-                : 'asc';
-
-            setSortDirection(newDirection);
-            onSortChange?.(columnId, newDirection);
-            return columnId;
-        });
-    }, [sortDirection, onSortChange, isDragEnabled]);
+        const nextDirection = sortColumn === columnId && sortDirection === 'asc' ? 'desc' : 'asc';
+        setSortColumn(columnId);
+        setSortDirection(nextDirection);
+        setCurrentPage(1);
+        onSortChange?.(columnId, nextDirection);
+    }, [sortColumn, sortDirection, onSortChange, isDragEnabled]);
 
     const handlePageSizeChange = useCallback((value: string | number) => {
         const newSize = Number(value);
@@ -136,11 +128,9 @@ function DataTableInner<T>(
         onPageChange?.(page, pageSize);
     }, [pageSize, onPageChange]);
 
-    const derivedRows = useMemo(() => deriveRows(data, columns, {query: searchQuery, sortColumn, sortDirection, page: currentPage, pageSize}), [data, columns, currentPage, pageSize, searchQuery, sortColumn, sortDirection]);
-    const sortedData = isDragEnabled ? data : deriveRows(data, columns, {query: searchQuery, sortColumn, sortDirection}).rows;
-    const totalPages = isDragEnabled ? 1 : derivedRows.totalPages;
-    const activePage = isDragEnabled ? 1 : derivedRows.page;
-    const paginatedData = isDragEnabled ? data : derivedRows.rows;
+    const derivedRows = useMemo(() => deriveRows(data, columns, isDragEnabled ? {} : {
+        query: searchQuery, sortColumn, sortDirection, page: currentPage, pageSize,
+    }), [data, columns, currentPage, isDragEnabled, pageSize, searchQuery, sortColumn, sortDirection]);
 
     const getRowKey = useCallback((row: T, idx: number): string | number => {
         if (rowKey) return rowKey(row, idx);
@@ -150,31 +140,30 @@ function DataTableInner<T>(
     }, [rowKey]);
 
     const pageSizeSelectOptions: SelectOption[] = useMemo(() =>
-            pageSizeOptions.map(s => ({
+            [...new Set([...pageSizeOptions, pageSize])].map(s => ({
                 label: String(s),
                 value: s,
             })),
-        [pageSizeOptions]);
+        [pageSizeOptions, pageSize]);
 
-    const handleSelectAll = useCallback((checked: boolean) => {
-        const allKeys = sortedData.map((row, idx) => getRowKey(row, idx));
-        toggleAllSelection(allKeys, checked);
-    }, [sortedData, getRowKey, toggleAllSelection]);
+    const filteredKeys = useMemo(() => derivedRows.allRows.map((row, idx) => getRowKey(row, derivedRows.sourceIndices[idx])), [derivedRows, getRowKey]);
+    const handleSelectAll = (checked: boolean) => toggleAllSelection(filteredKeys, checked);
+    const selectedCount = filteredKeys.filter(key => activeSelectedKeys.includes(key)).length;
+    const isAllSelected = filteredKeys.length > 0 && selectedCount === filteredKeys.length;
+    const isSomeSelected = selectedCount > 0 && !isAllSelected;
 
-    const isAllSelected = useMemo(() =>
-            sortedData.length > 0 && sortedData.every((row, idx) => activeSelectedKeys.includes(getRowKey(row, idx))),
-        [sortedData, activeSelectedKeys, getRowKey]);
-
-    const isSomeSelected = useMemo(() =>
-            sortedData.length > 0 && sortedData.some((row, idx) => activeSelectedKeys.includes(getRowKey(row, idx))) && !isAllSelected,
-        [sortedData, activeSelectedKeys, getRowKey, isAllSelected]);
-
-    const resultsStart = isDragEnabled ? (sortedData.length ? 1 : 0) : derivedRows.from;
-    const resultsEnd = isDragEnabled ? sortedData.length : derivedRows.to;
-    const totalResults = sortedData.length;
+    const moveRow = (source: number, direction: -1 | 1) => {
+        const destination = adjacentRow(source, direction, data.length);
+        if (destination !== null) onRowReorder?.(source, destination);
+    };
+    const {from: resultsStart, to: resultsEnd, total: totalResults, totalPages, page: activePage} = derivedRows;
 
     const renderPaginationInfo = () => {
         if (totalResults === 0 || paginationInfo === 'none') return null;
+
+        if (localization?.showingResults) {
+            return <div className="data-table-results-info">{localization.showingResults(resultsStart, resultsEnd, totalResults)}</div>;
+        }
 
         if (paginationInfo === 'compact') {
             return (
@@ -190,10 +179,7 @@ function DataTableInner<T>(
 
         return (
             <div className="data-table-results-info">
-                {localization?.showingResults
-                    ? localization.showingResults(resultsStart, resultsEnd, totalResults)
-                    : defaultShowingResults(resultsStart, resultsEnd, totalResults)
-                }
+                {defaultShowingResults(resultsStart, resultsEnd, totalResults)}
             </div>
         );
     };
@@ -210,6 +196,7 @@ function DataTableInner<T>(
                         options={pageSizeSelectOptions}
                         value={pageSize}
                         onChange={handlePageSizeChange}
+                        aria-label={localization?.rowsPerPage ?? 'Rows per page'}
                         size="sm"
                         variant="default"
                     />
@@ -246,12 +233,13 @@ function DataTableInner<T>(
                 searchQuery={searchQuery}
                 onSearch={handleSearch}
                 topActions={paginationPosition === 'top' ? <>{renderPaginationInfo()}{renderPaginationControls()}</> : undefined}
-                dragInfo={<><DragHandleIcon/><span>Drag rows to reorder</span></>}
+                dragInfo={<><DragHandleIcon/><span>Drag rows or use the move buttons</span></>}
             />
 
             {/* ========== TABLE ========== */}
             <div className="data-table-container">
                 <Table
+                    aria-busy={loading || undefined}
                     variant={variant}
                     striped={!isDragEnabled && striped}
                     hover={hover}
@@ -265,6 +253,7 @@ function DataTableInner<T>(
                         selectable={selectable}
                         allSelected={isAllSelected}
                         someSelected={isSomeSelected}
+                        selectionDisabled={loading || filteredKeys.length === 0}
                         sortColumn={sortColumn}
                         sortDirection={sortDirection}
                         onSort={handleSort}
@@ -272,13 +261,14 @@ function DataTableInner<T>(
                     />
                     <DataTableBody
                         columns={columns}
-                        rows={paginatedData}
+                        rows={derivedRows.rows}
                         loading={loading}
                         emptyMessage={emptyMessage}
                         dragEnabled={isDragEnabled}
                         selectable={selectable}
                         selectedKeys={activeSelectedKeys}
-                        rowOffset={(activePage - 1) * pageSize}
+                        rowOffset={Math.max(0, resultsStart - 1)}
+                        sourceIndices={derivedRows.sourceIndices}
                         draggedIndex={dragIndex}
                         dragOverIndex={dragOverIndex}
                         getRowKey={getRowKey}
@@ -286,6 +276,7 @@ function DataTableInner<T>(
                         onRowClick={onRowClick}
                         onRowContextMenu={onRowContextMenu}
                         onToggleSelection={toggleSelection}
+                        onMoveRow={moveRow}
                         onDragStart={onDragStart}
                         onDragOver={onDragOver}
                         onDragLeave={onDragLeave}

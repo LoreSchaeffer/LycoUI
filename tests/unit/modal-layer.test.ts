@@ -32,4 +32,33 @@ describe('modal layer', () => {
     close();
     expect(document.activeElement).toBe(trigger);
   });
+
+  it('bounds focus and releases the page when native showModal is unavailable', async () => {
+    const host = document.createElement('section');
+    host.innerHTML = '<button id="opener">Open</button><button id="outside">Outside</button><dialog><div hidden><button>Hidden</button></div><input type="hidden"><button id="first">First</button><button id="last">Last</button></dialog>';
+    document.body.append(host);
+    const dialog = host.querySelector('dialog')!;
+    Object.defineProperty(dialog, 'showModal', {value: undefined});
+    const opener = host.querySelector<HTMLButtonElement>('#opener')!;
+    const outside = host.querySelector<HTMLButtonElement>('#outside')!;
+    const first = host.querySelector<HTMLButtonElement>('#first')!;
+    const last = host.querySelector<HTMLButtonElement>('#last')!;
+    const close = openModalLayer({root: dialog, returnFocus: opener});
+    try {
+      await Promise.resolve();
+      expect(document.activeElement).toBe(first);
+      outside.focus();
+      expect(document.activeElement).toBe(first);
+      last.focus();
+      last.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true, cancelable: true}));
+      expect(document.activeElement).toBe(first);
+      close();
+      expect(document.activeElement).toBe(opener);
+      outside.focus();
+      expect(document.activeElement).toBe(outside);
+    } finally {
+      close();
+      host.remove();
+    }
+  });
 });

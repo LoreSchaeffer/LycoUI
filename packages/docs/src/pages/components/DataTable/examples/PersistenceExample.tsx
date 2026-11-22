@@ -33,17 +33,22 @@ const columns: DataTableColumn<Task>[] = [
 export const title = 'State Persistence';
 export const description = (
     <p>
-        Use the <code>onSearchChange</code>, <code>onSortChange</code>, <code>onPageSizeChange</code>,
-        and <code>onPageChange</code> callbacks to persist table state externally. This example logs
-        every state change to the panel below, but in a real app you would save them
-        to <code>localStorage</code>, URL parameters, or your state management library.
+        React exposes callbacks for saving search, sort and pagination state. The preview logs those changes.
+        In Vanilla, add <code>data-persist-key</code> and reload the page after making a change.
+        Explicit controller options take precedence over saved state, HTML attributes and defaults, in that order.
     </p>
 );
 export const order = 4;
 export const vanillaHtml = `
-<table class="table" data-lyco-datatable data-persist-key="tasks" data-page-size="10">
-  <thead><tr><th>#</th><th>Title</th><th>Priority</th><th>Assignee</th></tr></thead>
-  <tbody><tr><td>1</td><td>Fix login bug</td><td>High</td><td>Alice</td></tr></tbody>
+<table class="table" data-lyco-datatable data-persist-key="tasks" data-page-size="2" data-page-size-options="2,4">
+  <caption>Tasks</caption>
+  <thead><tr><th data-column="id" data-sort-type="number">#</th><th data-column="title">Title</th><th data-column="priority">Priority</th><th data-column="assignee">Assignee</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Fix login bug</td><td>High</td><td>Alice</td></tr>
+    <tr><td>2</td><td>Update documentation</td><td>Low</td><td>Bob</td></tr>
+    <tr><td>3</td><td>Add dark mode</td><td>Medium</td><td>Carol</td></tr>
+    <tr><td>4</td><td>Optimize queries</td><td>High</td><td>David</td></tr>
+  </tbody>
 </table>
 `;
 

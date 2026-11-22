@@ -6,7 +6,8 @@ export const description = <p>A standard select dropdown. In Vanilla HTML, use t
 export const order = 1;
 
 export const vanillaHtml = `
-<select class="select-custom" data-variant="primary">
+<label for="assign-role">Assign Role</label>
+<select id="assign-role" name="role" class="select-custom" data-variant="primary">
     <option value="" disabled selected>Select user role...</option>
     <option value="admin">Administrator</option>
     <option value="editor">Editor</option>
@@ -21,8 +22,9 @@ export default function BasicExample() {
     return (
         <Row>
             <Col span={6}>
-                <div className="text-sm fw-bold mb-2 text-secondary">Assign Role</div>
+                <label htmlFor="assign-role-react" className="text-sm fw-bold mb-2 text-secondary">Assign Role</label>
                 <Select
+                    id="assign-role-react"
                     value={value}
                     onChange={setValue}
                     placeholder="Select user role..."
@@ -35,8 +37,9 @@ export default function BasicExample() {
                 />
             </Col>
             <Col span={6}>
-                <div className="text-sm fw-bold mb-2 text-secondary">Locked Selection</div>
+                <label htmlFor="locked-role-react" className="text-sm fw-bold mb-2 text-secondary">Locked Selection</label>
                 <Select
+                    id="locked-role-react"
                     value="admin"
                     onChange={() => {
                     }}
