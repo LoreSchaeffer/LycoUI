@@ -23,6 +23,9 @@ import {initLycoCodes} from './components/Code/Code.vanilla';
 import {initLycoContextMenus, LycoContextMenuController} from './components/ContextMenu/ContextMenu.vanilla';
 import {initLycoDropdownMenus, LycoDropdownMenuController} from './components/DropdownMenu/DropdownMenu.vanilla';
 import {initLycoSidebars, LycoSidebarController} from './components/Sidebar/Sidebar.vanilla';
+import {initLycoAvatars} from './components/Avatar/Avatar.vanilla';
+import {initLycoProgressBars} from './components/ProgressBar/ProgressBar.vanilla';
+import {initLycoSteppers} from './components/Stepper/Stepper.vanilla';
 import {destroyLycoUI, initLycoUI} from './vanilla/init';
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -73,6 +76,9 @@ export {
     LycoDropdownMenuController,
     initLycoSidebars,
     LycoSidebarController,
+    initLycoAvatars,
+    initLycoProgressBars,
+    initLycoSteppers,
     initLycoUI,
     destroyLycoUI
 };

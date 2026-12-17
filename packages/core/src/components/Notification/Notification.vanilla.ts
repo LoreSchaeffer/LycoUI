@@ -2,18 +2,15 @@ import type {NotificationPosition} from '../../types/types';
 import {NOTIFICATION_CLOSE_SVG, NOTIFICATION_SEMANTIC_SVG} from '../../utils/icons';
 import {createSafeSvg} from '../../utils/safe-content';
 import {getVariantColor} from '../../utils/theme';
-import {durationToMilliseconds, TimedDismiss} from '../../interaction/timed-dismiss';
+import {durationToMilliseconds} from '../../interaction/timed-dismiss';
+import {bindToastPause, nextToastId, ToastStore, type ToastRecord} from '../../interaction/toast-store';
 
-/**
- * VanillaNotificationDuration.
- */
 export type VanillaNotificationDuration = 'short' | 'medium' | 'long' | number;
 
-/**
- * VanillaNotificationOptions.
- */
 export interface VanillaNotificationOptions {
     title?: string;
+    description?: string | HTMLElement;
+    /** @deprecated Use description. */
     message?: string | HTMLElement;
     variant?: string;
     icon?: string | HTMLElement | null;
@@ -22,210 +19,143 @@ export interface VanillaNotificationOptions {
     isFlat?: boolean;
 }
 
+type ActiveNotification = VanillaNotificationOptions & ToastRecord & {position: NotificationPosition; durationMs: number};
+
 class LycoNotificationManager {
-    private stackContainers: Map<NotificationPosition, HTMLDivElement> = new Map();
+    private readonly stacks = new Map<NotificationPosition, HTMLDivElement>();
+    private readonly elements = new Map<string, {element: HTMLElement; releasePause(): void}>();
+    private readonly store = new ToastStore<ActiveNotification>();
     private position: NotificationPosition = 'bottom-right';
-    private notificationCount = 0;
-    private activeNotifications: Map<string, { el: HTMLDivElement, closeHandler: () => void, dismiss?: TimedDismiss, mouseEnter?: () => void, mouseLeave?: () => void, exitTimerId?: number }> = new Map();
+    private maximum = 5;
+
+    constructor() {
+        this.store.subscribe(() => this.sync());
+    }
 
     public destroy(): void {
-        this.activeNotifications.forEach((data) => {
-            data.dismiss?.destroy();
-            if (data.exitTimerId) window.clearTimeout(data.exitTimerId);
-            if (data.mouseEnter) data.el.removeEventListener('mouseenter', data.mouseEnter);
-            if (data.mouseLeave) data.el.removeEventListener('mouseleave', data.mouseLeave);
-            data.el.remove();
-        });
-        this.activeNotifications.clear();
-        this.stackContainers.forEach(container => container.remove());
-        this.stackContainers.clear();
+        this.store.destroy();
     }
 
     /** Change the default position for future notifications. */
-    public setPosition(pos: NotificationPosition): void {
-        this.position = pos;
+    public setPosition(position: NotificationPosition): void {
+        this.position = position;
     }
 
-    private getStack(pos: NotificationPosition): HTMLDivElement {
-        let container = this.stackContainers.get(pos);
-        if (!container) {
-            container = document.createElement('div');
-            container.className = `notification-stack notification-stack-${pos}`;
-            container.setAttribute('aria-live', 'polite');
-            container.setAttribute('role', 'region');
-            container.setAttribute('aria-label', 'Notifications');
-            document.body.appendChild(container);
-            this.stackContainers.set(pos, container);
-        }
-        return container;
+    /** Set the maximum number for subsequent notifications. */
+    public setMaxNotifications(maximum: number): void {
+        this.maximum = maximum;
     }
 
-    private cleanupStack(pos: NotificationPosition): void {
-        const container = this.stackContainers.get(pos);
-        if (container && container.children.length === 0) {
-            container.remove();
-            this.stackContainers.delete(pos);
-        }
-    }
-
-    /** Show a notification. Returns the DOM id. */
     public show(options: VanillaNotificationOptions): string {
-        const pos = this.position;
-        const stack = this.getStack(pos);
-        const id = `notification-${++this.notificationCount}`;
-        const variant = options.variant || 'secondary';
-        const closable = options.closable ?? true;
-
-        const el = document.createElement('div');
-        el.className = `notification notification-enter-${pos}`;
-        if (closable) el.classList.add('notification-closable');
-        if (options.isFlat) el.classList.add('notification-flat');
-        el.setAttribute('role', 'status');
-        el.setAttribute('aria-live', 'polite');
-        el.id = id;
-
-        el.style.setProperty('--notification-color-base', getVariantColor(variant));
-
-        const resolvedIcon = options.icon !== undefined
-            ? options.icon
-            : (NOTIFICATION_SEMANTIC_SVG[variant] ?? null);
-
-        if (resolvedIcon) {
-            el.classList.add('has-icon');
-            const iconSpan = document.createElement('span');
-            iconSpan.className = 'notification-icon';
-
-            if (typeof resolvedIcon === 'string') {
-                const safeSvg = createSafeSvg(resolvedIcon);
-                if (safeSvg) {
-                    iconSpan.appendChild(safeSvg);
-                } else {
-                    iconSpan.textContent = resolvedIcon;
-                }
-            } else if (resolvedIcon instanceof HTMLElement) {
-                iconSpan.appendChild(resolvedIcon);
-            }
-            el.appendChild(iconSpan);
-        }
-
-        const body = document.createElement('div');
-        body.className = 'notification-body';
-
-        if (options.title) {
-            const titleEl = document.createElement('strong');
-            titleEl.className = 'notification-title';
-            titleEl.textContent = options.title;
-            body.appendChild(titleEl);
-        }
-
-        if (options.message !== undefined) {
-            const msgEl = document.createElement('p');
-            msgEl.className = 'notification-message';
-            if (typeof options.message === 'string') {
-                msgEl.textContent = options.message;
-            } else {
-                msgEl.appendChild(options.message);
-            }
-            body.appendChild(msgEl);
-        }
-        el.appendChild(body);
-
-        let dismiss: TimedDismiss | undefined;
-        let exitTimerId: number | undefined;
-        const closeHandler = (): void => {
-            if (el.classList.contains('is-exiting')) return;
-            const active = this.activeNotifications.get(id);
-            active?.dismiss?.destroy();
-            dismiss?.destroy();
-            if (closeBtn) closeBtn.removeEventListener('click', closeHandler);
-
-            el.className = el.className.replace(/notification-enter--[\w-]+/, '').trim();
-            el.classList.add(`notification-exit-${pos}`);
-            el.classList.add('is-exiting');
-
-            exitTimerId = window.setTimeout(() => {
-                el.remove();
-                this.cleanupStack(pos);
-                this.activeNotifications.delete(id);
-            }, 300);
-
-            if (active) active.exitTimerId = exitTimerId;
-        };
-
-        let closeBtn: HTMLButtonElement | null = null;
-        if (closable) {
-            closeBtn = document.createElement('button');
-            closeBtn.type = 'button';
-            closeBtn.className = 'notification-close';
-            closeBtn.setAttribute('aria-label', 'Close notification');
-            closeBtn.innerHTML = NOTIFICATION_CLOSE_SVG;
-            closeBtn.addEventListener('click', closeHandler);
-            el.appendChild(closeBtn);
-        }
-
+        const id = nextToastId('notification');
         const durationMs = durationToMilliseconds(options.duration);
-        const durationSec = durationMs / 1000;
-
-        let progressBar: HTMLDivElement | undefined;
-        if (durationMs > 0) {
-            const progressContainer = document.createElement('div');
-            progressContainer.className = 'notification-progress';
-            progressBar = document.createElement('div');
-            progressBar.className = 'notification-progress-bar';
-            progressBar.style.animationDuration = `${durationSec}s`;
-            progressContainer.appendChild(progressBar);
-            el.appendChild(progressContainer);
-        }
-
-        const mouseEnter = () => {
-            if (progressBar) progressBar.style.animationPlayState = 'paused';
-            dismiss?.pause();
-        };
-
-        const mouseLeave = () => {
-            if (progressBar) progressBar.style.animationPlayState = 'running';
-            dismiss?.resume();
-        };
-
-        el.addEventListener('mouseenter', mouseEnter);
-        el.addEventListener('mouseleave', mouseLeave);
-
-        const isBottom = pos.startsWith('bottom');
-        if (isBottom) {
-            stack.appendChild(el);
-        } else {
-            stack.insertBefore(el, stack.firstChild);
-        }
-
-        dismiss = new TimedDismiss(durationMs, closeHandler);
-        this.activeNotifications.set(id, {el, closeHandler, dismiss, mouseEnter, mouseLeave});
-        dismiss.start();
-
+        this.store.show({...options, id, durationMs, isExiting: false, position: this.position}, durationMs, this.maximum);
         return id;
     }
 
-    /** Programmatically close a notification by id. */
     public close(id: string): void {
-        const active = this.activeNotifications.get(id);
-        if (active) {
-            active.closeHandler();
-            return;
+        this.store.close(id);
+    }
+
+    private getStack(position: NotificationPosition): HTMLDivElement {
+        const existing = this.stacks.get(position);
+        if (existing) return existing;
+        const stack = document.createElement('div');
+        stack.className = `notification-stack notification-stack-${position}`;
+        stack.setAttribute('role', 'region');
+        stack.setAttribute('aria-label', 'Notifications');
+        document.body.appendChild(stack);
+        this.stacks.set(position, stack);
+        return stack;
+    }
+
+    private sync(): void {
+        const items = this.store.getSnapshot();
+        const ids = new Set(items.map(item => item.id));
+        for (const [id, entry] of this.elements) {
+            if (ids.has(id)) continue;
+            entry.releasePause();
+            entry.element.remove();
+            this.elements.delete(id);
         }
-        const el = document.getElementById(id);
-        if (!el) return;
-        const match = el.className.match(/notification-(?:enter|exit)--([\w-]+)/);
-        const pos = (match ? match[1] : this.position) as NotificationPosition;
+        for (const item of items) {
+            let entry = this.elements.get(item.id);
+            if (!entry) {
+                const element = this.render(item);
+                const stack = this.getStack(item.position);
+                if (item.position.startsWith('bottom')) stack.appendChild(element);
+                else stack.prepend(element);
+                entry = {element, releasePause: bindToastPause(element, paused => this.store.pause(item.id, paused))};
+                this.elements.set(item.id, entry);
+            }
+            entry.element.classList.toggle(`notification-enter-${item.position}`, !item.isExiting);
+            entry.element.classList.toggle(`notification-exit-${item.position}`, item.isExiting);
+            entry.element.classList.toggle('is-exiting', item.isExiting);
+        }
+        for (const [position, stack] of this.stacks) {
+            if (stack.children.length) continue;
+            stack.remove();
+            this.stacks.delete(position);
+        }
+    }
 
-        el.className = el.className.replace(/notification-enter--[\w-]+/, '').trim();
-        el.classList.add(`notification-exit-${pos}`);
+    private render(item: ActiveNotification): HTMLElement {
+        const element = document.createElement('div');
+        const variant = item.variant || 'secondary';
+        const closable = item.closable ?? true;
+        const icon = item.icon !== undefined ? item.icon : NOTIFICATION_SEMANTIC_SVG[variant];
+        element.id = item.id;
+        element.className = 'notification';
+        element.classList.toggle('notification-closable', closable);
+        element.classList.toggle('notification-flat', Boolean(item.isFlat));
+        element.setAttribute('role', 'status');
+        element.style.setProperty('--notification-color-base', getVariantColor(variant));
 
-        window.setTimeout(() => {
-            el.remove();
-            this.cleanupStack(pos);
-        }, 300);
+        if (icon) {
+            const span = document.createElement('span');
+            span.className = 'notification-icon';
+            span.setAttribute('aria-hidden', 'true');
+            span.append(typeof icon === 'string' ? createSafeSvg(icon) ?? icon : icon);
+            element.appendChild(span);
+            element.classList.add('has-icon');
+        }
+        const body = document.createElement('div');
+        body.className = 'notification-body';
+        if (item.title) {
+            const title = document.createElement('strong');
+            title.className = 'notification-title';
+            title.textContent = item.title;
+            body.appendChild(title);
+        }
+        const description = item.description ?? item.message;
+        if (description !== undefined) {
+            const content = document.createElement('div');
+            content.className = 'notification-message';
+            content.append(description);
+            body.appendChild(content);
+        }
+        element.appendChild(body);
+
+        if (closable) {
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'notification-close';
+            close.setAttribute('aria-label', 'Close notification');
+            close.innerHTML = NOTIFICATION_CLOSE_SVG;
+            close.addEventListener('click', () => this.close(item.id));
+            element.appendChild(close);
+        }
+        if (item.durationMs > 0) {
+            const progress = document.createElement('div');
+            progress.className = 'notification-progress';
+            const bar = document.createElement('div');
+            bar.className = 'notification-progress-bar';
+            bar.style.animationDuration = `${item.durationMs / 1000}s`;
+            progress.appendChild(bar);
+            element.appendChild(progress);
+        }
+        return element;
     }
 }
 
 export const notification = new LycoNotificationManager();
-
-

@@ -10,8 +10,9 @@ export const tooltipProps: PropDefinition[] = [
     {
         name: 'position',
         type: 'TooltipPosition',
+        typeLink: '/docs/types#tooltip-position',
         defaultValue: "'top'",
-        description: 'The preferred placement of the tooltip relative to its trigger.',
+        description: "Preferred placement ('top' | 'bottom' | 'left' | 'right' | 'inline-start' | 'inline-end'). Automatically flips and clamps within the viewport, and dismisses with Escape while preserving authored aria-describedby IDs.",
     },
     {
         name: 'children',

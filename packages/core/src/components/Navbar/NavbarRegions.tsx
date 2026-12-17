@@ -10,7 +10,7 @@ export function NavbarContainer({children}: {children: React.ReactNode}): React.
 }
 
 export type NavbarBrandProps<C extends React.ElementType = 'a'> = PolymorphicProps<C, {
-    /** Centers the brand absolutely within the navbar */
+    /** Centers the brand between the navigation regions */
     centered?: boolean;
 }>;
 

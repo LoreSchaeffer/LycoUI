@@ -87,6 +87,10 @@
     justify-content: center;
     width: 2rem;
     height: 2rem;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    font-family: inherit;
     font-size: var(--text-body-sm);
     border-radius: var(--radius-sm);
     cursor: pointer;

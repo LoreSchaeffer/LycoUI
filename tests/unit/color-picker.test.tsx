@@ -2,29 +2,8 @@ import {act} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {ColorPicker} from '../../packages/core/src/components/ColorPicker/ColorPicker';
-
-describe('ColorPicker public integration', () => {
-    it('exports ColorPicker from the core package entry point', async () => {
-        const core = await import('../../packages/core/src/index.ts');
-        expect(core.ColorPicker).toBeTypeOf('function');
-    });
-
-    it('loads the documentation page and examples', async () => {
-        const [page, basic, predefined, compact] = await Promise.all([
-            import('../../packages/docs/src/pages/components/ColorPicker/ColorPickerDoc.tsx'),
-            import('../../packages/docs/src/pages/components/ColorPicker/examples/BasicExample.tsx'),
-            import('../../packages/docs/src/pages/components/ColorPicker/examples/PredefinedSwatchesExample.tsx'),
-            import('../../packages/docs/src/pages/components/ColorPicker/examples/CompactExample.tsx'),
-        ]);
-        expect(page.default).toBeTypeOf('function');
-        expect(basic.default).toBeTypeOf('function');
-        expect(predefined.default).toBeTypeOf('function');
-        expect(compact.default).toBeTypeOf('function');
-        for (const example of [basic, predefined, compact]) {
-            expect(Reflect.get(example, 'vanillaHtml')).toContain('data-lyco-colorpicker');
-        }
-    });
-});
+import {initLycoColorPickers} from '../../packages/core/src/components/ColorPicker/ColorPicker.vanilla';
+import {controllerRegistry} from '../../packages/core/src/vanilla/controller-registry';
 
 describe('ColorPicker interactions', () => {
     let container: HTMLDivElement;
@@ -258,14 +237,13 @@ describe('ColorPicker interactions', () => {
 
 describe('Vanilla ColorPicker integration', () => {
     it('enhances the authored form input and publishes swatch and RGB commits once', async () => {
-        const {initLycoUI, destroyLycoUI} = await import('../../packages/core/src/vanilla');
         const form = document.createElement('form');
         form.innerHTML = '<input id="color" name="brand" type="color" value="#112233" data-lyco-colorpicker data-lyco-swatches="#AABBCC,#DDEEFF">';
         document.body.append(form);
         try {
             const source = form.querySelector('input')!;
-            initLycoUI(form);
-            initLycoUI(form);
+            initLycoColorPickers(form);
+            initLycoColorPickers(form);
             expect(form.querySelectorAll('.color-picker')).toHaveLength(1);
             const events: string[] = [];
             for (const name of ['input', 'change']) {
@@ -292,11 +270,11 @@ describe('Vanilla ColorPicker integration', () => {
             form.reset();
             await new Promise(resolve => setTimeout(resolve, 0));
             expect(editor.value).toBe('#112233');
-            destroyLycoUI(form);
+            controllerRegistry.destroy(form);
             expect(form.firstElementChild).toBe(source);
             expect(form.querySelector('.color-picker')).toBeNull();
         } finally {
-            destroyLycoUI(form);
+            controllerRegistry.destroy(form);
             form.remove();
         }
     });

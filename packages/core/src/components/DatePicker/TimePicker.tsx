@@ -1,4 +1,5 @@
 import './DatePicker.scss';
+import {PickerIcon} from './PickerIcon';
 import {type CSSProperties, forwardRef, type HTMLAttributes, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState,} from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
@@ -203,7 +204,12 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
                     if (inputValue === displayValue) {
-                        setIsOpen(!isOpen);
+                        if (isOpen) {
+                            setIsOpen(false);
+                        } else {
+                            setIsOpen(true);
+                            focusContents();
+                        }
                     } else {
                         handleInputCommit();
                         setIsOpen(false);
@@ -216,7 +222,7 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                     setIsOpen(false);
                 }
             },
-            [disabled, displayValue, focusContents, handleInputCommit, inputValue, isOpen]
+            [disabled, displayValue, focusContents, handleInputCommit, inputValue, isOpen, setIsOpen]
         );
 
         const colorBase = isColored
@@ -265,10 +271,7 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                 >
                     {/* Clock icon */}
                     <span className="datepicker-icon" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <polyline points="12 6 12 12 16 14"/>
-                        </svg>
+                        <PickerIcon name="time"/>
                     </span>
 
                     <input
@@ -314,9 +317,7 @@ export const TimePicker = forwardRef<HTMLDivElement, TimePickerProps>(
                     )}
 
                     {/* Chevron */}
-                    <svg className="datepicker-chevron" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="6 9 12 15 18 9"/>
-                    </svg>
+                    <PickerIcon name="chevron" className="datepicker-chevron"/>
                 </div>
 
                 {isOpen && createPortal(

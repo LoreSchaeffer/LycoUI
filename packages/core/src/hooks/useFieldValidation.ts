@@ -12,6 +12,7 @@ export function useFieldValidation(mode: FieldValidationMode, customValidator?: 
         setNativeValid(field.checkValidity() && !customMessage);
         setNativeMessage(customMessage || field.validationMessage);
     }, [customValidator]);
+    const markBlurred = useCallback(() => setHasBlurred(true), []);
     const validation = useMemo(() => resolveFieldValidation({mode, hasBlurred, nativeValid, nativeMessage, explicitMessage}), [explicitMessage, hasBlurred, mode, nativeMessage, nativeValid]);
-    return {hasBlurred, markBlurred: () => setHasBlurred(true), validate, validation};
+    return {hasBlurred, markBlurred, validate, validation};
 }

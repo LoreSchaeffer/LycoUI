@@ -13,14 +13,15 @@ interface Props {
     options: Option[];
     value?: string | number;
     focusedIndex: number;
-    styles: CSSProperties;
+    styles?: CSSProperties;
+    portalHost?: HTMLElement;
     listboxRef: RefObject<HTMLUListElement | null>;
     onSelect: (option: Option) => void;
     onFocus: (index: number) => void;
 }
 
-export function SelectOptions({open, listboxId, options, value, focusedIndex, styles, listboxRef, onSelect, onFocus}: Props) {
-    if (!open) return null;
+export function SelectOptions({open, listboxId, options, value, focusedIndex, styles, portalHost, listboxRef, onSelect, onFocus}: Props) {
+    if (!open || !portalHost) return null;
     return createPortal(<ul ref={listboxRef} id={listboxId} className="select-dropdown" role="listbox" style={styles}>
         {options.some(option => !option.isSpacer) ? options.map((option, index) => {
             if (option.isSpacer) return <li key={option.id} className="select-spacer" role="separator"/>;
@@ -37,5 +38,5 @@ export function SelectOptions({open, listboxId, options, value, focusedIndex, st
                 <span>{selectOptionLabel(option)}</span>
             </li>;
         }) : <li className="select-option is-disabled" role="option" aria-disabled="true">No options found</li>}
-    </ul>, document.body);
+    </ul>, portalHost);
 }

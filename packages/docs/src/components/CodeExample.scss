@@ -20,6 +20,16 @@
   &__preview {
     padding: var(--spacing-8);
 
+    > * {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+
+    .code-inline {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
     .docs-range & {
       // Range tooltips are positioned above their thumb; reserve room for
       // the largest droplet while the card continues to clip its own corners.
@@ -95,8 +105,8 @@
     transition: color var(--duration-fast) ease, background-color var(--duration-fast) ease;
 
     &:hover {
-      color: var(--color-text);
-      background-color: var(--surface-hover);
+      color: var(--color-text-primary);
+      background-color: var(--surface-active);
     }
 
     &:focus-visible {
@@ -107,5 +117,6 @@
 
   &__code-wrapper {
     background-color: transparent;
+    min-inline-size: 0;
   }
 }

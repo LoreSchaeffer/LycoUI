@@ -1,16 +1,19 @@
 @use "sass:math";
 @use "../../styles/tokens/breakpoints" as *;
 
-.row {
-  --gutter-x: var(--spacing-4, 1rem);
-  --gutter-y: var(--spacing-4, 1rem);
+.grid-container {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-inline: calc(var(--gutter-x, var(--spacing-4, 1rem)) / 2);
+}
 
+.row {
+  --_grid-gutter-x: var(--gutter-x, var(--spacing-4, 1rem));
   display: flex;
   flex-wrap: wrap;
-  width: calc(100% + var(--gutter-x));
-  margin-top: calc(var(--gutter-y) * -1);
-  margin-left: calc(var(--gutter-x) * -0.5);
-  margin-right: calc(var(--gutter-x) * -0.5);
+  inline-size: 100%;
+  min-inline-size: 0;
+  gap: var(--gutter-y, var(--spacing-4, 1rem)) var(--_grid-gutter-x);
 
   &-align-start {
     align-items: flex-start;
@@ -42,9 +45,6 @@
   flex: 1 0 0%;
   min-width: 0;
   max-width: 100%;
-  padding-left: calc(var(--gutter-x) * 0.5);
-  padding-right: calc(var(--gutter-x) * 0.5);
-  margin-top: var(--gutter-y);
 
   &-stretch {
     display: flex;
@@ -76,15 +76,19 @@
   // Auto sizing (content-based)
   .#{$prefix}auto {
     flex: 0 0 auto;
+    min-inline-size: 0;
     width: auto;
     max-width: 100%;
   }
 
   // Fractional sizing
   @for $i from 1 through 12 {
+    $share: math.div($i, 12);
+    $width: calc(#{math.percentage($share)} - (1 - #{$share}) * var(--_grid-gutter-x, var(--spacing-4, 1rem)));
     .#{$prefix}#{$i} {
-      flex: 0 0 math.percentage(math.div($i, 12));
-      max-width: math.percentage(math.div($i, 12));
+      flex: 0 0 $width;
+      min-inline-size: 0;
+      max-inline-size: $width;
     }
   }
 }

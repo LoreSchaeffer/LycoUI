@@ -2,38 +2,48 @@
 // NOTIFICATION STACK (Container)
 // ==========================================================================
 .notification-stack {
+  --notification-inset-top: max(var(--spacing-4), env(safe-area-inset-top, 0px));
+  --notification-inset-right: max(var(--spacing-4), env(safe-area-inset-right, 0px));
+  --notification-inset-bottom: max(var(--spacing-4), env(safe-area-inset-bottom, 0px));
+  --notification-inset-left: max(var(--spacing-4), env(safe-area-inset-left, 0px));
   position: fixed;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: calc(100% - var(--notification-inset-left) - var(--notification-inset-right));
+  min-block-size: 0;
   gap: var(--spacing-3);
   z-index: var(--z-toast, 9999);
   pointer-events: none;
-  max-height: 100vh;
-  overflow: hidden;
-  padding: var(--spacing-4);
+  max-block-size: calc(100vh - var(--notification-inset-top) - var(--notification-inset-bottom));
+  max-block-size: calc(100dvh - var(--notification-inset-top) - var(--notification-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 2px;
 
   // Position variants
   &-bottom-right {
-    bottom: 0;
-    right: 0;
+    bottom: var(--notification-inset-bottom);
+    right: var(--notification-inset-right);
     align-items: flex-end;
   }
 
   &-bottom-left {
-    bottom: 0;
-    left: 0;
+    bottom: var(--notification-inset-bottom);
+    left: var(--notification-inset-left);
     align-items: flex-start;
   }
 
   &-top-right {
-    top: 0;
-    right: 0;
+    top: var(--notification-inset-top);
+    right: var(--notification-inset-right);
     align-items: flex-end;
   }
 
   &-top-left {
-    top: 0;
-    left: 0;
+    top: var(--notification-inset-top);
+    left: var(--notification-inset-left);
     align-items: flex-start;
   }
 }

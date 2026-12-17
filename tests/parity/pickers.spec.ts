@@ -56,6 +56,40 @@ test('the published Vanilla DateTimePicker example initializes its input', async
   await expect(page.getByRole('dialog', {name: 'Date and time picker'}).getByRole('button', {name: 'Apply'})).toBeVisible();
 });
 
+test('desktop React and Vanilla date pickers render matching calendar and trigger styles', async ({page}) => {
+  await page.setViewportSize({width: 1100, height: 800});
+  await page.clock.setFixedTime(new Date(2026, 2, 10, 12));
+  await initializeVanillaExample(page, '<input type="date" aria-label="HTML date" value="2026-03-10" data-lyco-datepicker>');
+  await page.evaluate(async () => {
+    const url = '/pickers.tsx';
+    const {mountPickerFixture} = await import(url);
+    mountPickerFixture();
+  });
+  const html = page.getByLabel('HTML date');
+  const react = page.locator('#react-picker-form input[placeholder="Date"]');
+  const triggerIcon = (field: typeof html) => field.locator('..').locator('.datepicker-icon svg');
+  await expect(triggerIcon(html)).toHaveCSS('width', '16px');
+  await expect(triggerIcon(react)).toHaveCSS('width', '16px');
+
+  const readCalendar = async (field: typeof html) => {
+    await field.press('Enter');
+    const dialog = page.getByRole('dialog', {name: 'Date picker calendar'});
+    await expect(dialog.getByRole('button', {name: 'Previous month'}).locator('svg')).toHaveCSS('width', '16px');
+    const day = dialog.locator('.is-today[aria-selected="true"]');
+    await expect(day).toHaveText('10');
+    const appearance = await day.evaluate(node => {
+      const style = getComputedStyle(node);
+      const marker = getComputedStyle(node, '::after');
+      return {font: style.fontFamily, color: style.color, background: style.backgroundColor, marker: marker.content};
+    });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    return appearance;
+  };
+  const htmlAppearance = await readCalendar(html);
+  expect(await readCalendar(react)).toEqual(htmlAppearance);
+});
+
 test('Vanilla startup skips non-HTML-input DateTimePicker targets and initializes the rest of the page', async ({page}) => {
   await initializeVanillaExample(page, `
     <div data-lyco-datetimepicker><input type="datetime-local"></div>

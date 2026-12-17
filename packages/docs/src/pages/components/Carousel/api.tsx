@@ -36,6 +36,12 @@ export const carouselProps: PropDefinition[] = [
         type: 'boolean',
         defaultValue: 'false',
         description: 'When true, scrolling wraps around infinitely.'
+    },
+    {
+        name: 'onSlideChange',
+        type: '(index: number) => void',
+        defaultValue: 'undefined',
+        description: 'Called with the zero-based slide index when controls, keyboard arrows, or settled scrolling select a different slide. In HTML, listen for lyco:carousel-change (event.detail.index).'
     }
 ];
 

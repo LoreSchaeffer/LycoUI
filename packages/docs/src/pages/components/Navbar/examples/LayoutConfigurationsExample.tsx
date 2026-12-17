@@ -25,7 +25,7 @@ export const vanillaHtml = `
               Profile
               <svg class="navbar-dropdown-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="navbar-dropdown-menu navbar-dropdown-right">
+            <div class="navbar-dropdown-menu navbar-dropdown-menu-right">
               <a href="#" class="navbar-dropdown-item">Account Details</a>
               <div class="navbar-dropdown-submenu">
                 <button type="button" class="navbar-dropdown-submenu-trigger" aria-haspopup="true">
@@ -47,7 +47,7 @@ export const vanillaHtml = `
 </nav>
 
 <!-- Centered Brand Example -->
-<nav class="navbar navbar-base navbar-elevation-1 navbar-expand-lg" style="margin-bottom: 2rem;">
+<nav class="navbar navbar-base navbar-elevation-1 navbar-expand-lg navbar-centered" style="margin-bottom: 2rem;">
   <div class="navbar-container">
     <button type="button" class="navbar-toggle" aria-expanded="false" aria-controls="navbar-centered-brand">
       <span></span><span></span><span></span>
@@ -58,7 +58,7 @@ export const vanillaHtml = `
     </a>
     
     <div class="navbar-collapse" id="navbar-centered-brand">
-      <div class="navbar-collapse-inner" style="width: 100%; display: flex; flex-direction: inherit; gap: 1rem;">
+      <div class="navbar-collapse-inner">
         <ul class="navbar-nav navbar-nav-align-start">
           <li class="navbar-item"><a class="navbar-link" href="#">Men</a></li>
           <li class="navbar-item"><a class="navbar-link" href="#">Women</a></li>
@@ -100,7 +100,7 @@ export default function LayoutConfigurationsExample() {
                     
                     {/* Basic / Dropdown Example */}
                     <div style={{minHeight: '250px', display: 'flex', flexDirection: 'column', border: '1px solid var(--color-border-subtle)', borderRadius: 'var(--radius-md)', overflow: 'visible'}}>
-                        <Navbar expand="always">
+                        <Navbar expand="lg">
                             <Navbar.Brand href="#">LycoUI</Navbar.Brand>
                             <Navbar.Toggle/>
                             <Navbar.Collapse>
@@ -127,7 +127,7 @@ export default function LayoutConfigurationsExample() {
 
                     {/* Centered Brand Example */}
                     <div style={{display: 'flex', flexDirection: 'column', border: '1px solid var(--color-border-subtle)', borderRadius: 'var(--radius-md)', overflow: 'hidden'}}>
-                        <Navbar expand="always" elevation="0" style={{borderBottom: '1px solid var(--color-border-subtle)'}}>
+                        <Navbar className="navbar-centered" expand="lg" elevation="0" style={{borderBottom: '1px solid var(--color-border-subtle)'}}>
                             <Navbar.Toggle/>
                             <Navbar.Brand href="#" centered>LycoUI</Navbar.Brand>
                             <Navbar.Collapse>
@@ -148,7 +148,7 @@ export default function LayoutConfigurationsExample() {
 
                     {/* Right Aligned Example */}
                     <div style={{display: 'flex', flexDirection: 'column', border: '1px solid var(--color-border-subtle)', borderRadius: 'var(--radius-md)', overflow: 'hidden'}}>
-                        <Navbar expand="always" elevation="0" style={{borderBottom: '1px solid var(--color-border-subtle)'}}>
+                        <Navbar expand="lg" elevation="0" style={{borderBottom: '1px solid var(--color-border-subtle)'}}>
                             <Navbar.Brand href="#">LycoUI</Navbar.Brand>
                             <Navbar.Toggle/>
                             <Navbar.Collapse>

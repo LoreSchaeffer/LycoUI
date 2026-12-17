@@ -40,10 +40,10 @@
   --color-text-primary: var(--neutral-50);
   --color-text-secondary: var(--neutral-200);
   --color-text-muted: var(--neutral-400);
-  --color-text-success: var(--color-green-500);
-  --color-text-warning: var(--color-amber-500);
-  --color-text-danger: var(--color-red-500);
-  --color-text-info: var(--color-cyan-500);
+  $semantic-text-steps: ('success': 400, 'warning': 400, 'danger': 300, 'info': 400);
+  @each $name, $step in $semantic-text-steps {
+    --color-text-#{$name}: var(--#{map.get(variants.$semantic-variants, $name)}-#{$step});
+  }
 
   // Borders
   --color-border-subtle: rgba(255, 255, 255, 0.08);
@@ -123,6 +123,19 @@
   // ==========================================================================
   @each $name, $value in space.$spacing-steps {
     --spacing-#{$name}: #{$value};
+  }
+
+  --control-height-sm: 2rem;
+  --control-height-md: 2.75rem;
+  --control-height-lg: 3rem;
+  --control-compact-icon: 2.25rem;
+  --control-padding-inline: var(--spacing-3);
+  --control-focus-width: 2px;
+  --control-focus-offset: 2px;
+  --control-min-target: 0px;
+
+  @media (pointer: coarse) {
+    --control-min-target: 2.75rem;
   }
 
   @each $name, $value in radius.$radius-steps {

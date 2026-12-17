@@ -6,8 +6,8 @@ export const description = <p>A clean, linear-style table optimized for readabil
 export const order = 1;
 
 export const vanillaHtml = `
-<div class="row">
-  <div class="col-12">
+<div class="row grid-container">
+  <div class="col col-12">
     <div class="table-wrapper">
       <div class="table-responsive">
         <table class="table table-hover">
@@ -62,7 +62,7 @@ export const vanillaHtml = `
 
 export default function StandardExample() {
     return (
-        <Row>
+        <Row className="grid-container">
             <Col span={12}>
                 <Table>
                     <TableHead>

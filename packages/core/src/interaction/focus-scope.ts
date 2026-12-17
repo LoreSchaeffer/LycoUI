@@ -1,4 +1,4 @@
-export const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';
+export const FOCUSABLE_SELECTOR = 'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]';
 
 export function isVisibleFocusTarget(item: HTMLElement): boolean {
   if (item.matches(':disabled, input[type="hidden"]') || item.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
@@ -13,7 +13,8 @@ export function isVisibleFocusTarget(item: HTMLElement): boolean {
 
 export function getFocusableElements(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
-    .filter(item => item.tabIndex >= 0 && isVisibleFocusTarget(item));
+    .filter(item => item.tabIndex >= 0 && isVisibleFocusTarget(item))
+    .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
 }
 
 export function trapFocus(event: KeyboardEvent, root: HTMLElement): void {

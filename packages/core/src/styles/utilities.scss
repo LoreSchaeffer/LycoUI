@@ -263,83 +263,44 @@
   }
 }
 
-@each $name, $value in space.$spacing-steps {
-  .gap-#{$name} {
-    gap: var(--spacing-#{$name}) !important;
-  }
+$spacing-utilities: (
+  gap: (gap,),
+  row-gap: (row-gap,),
+  col-gap: (column-gap,),
+  mt: (margin-top,),
+  mb: (margin-bottom,),
+  ml: (margin-left,),
+  mr: (margin-right,),
+  mx: (margin-left, margin-right),
+  my: (margin-top, margin-bottom),
+  p: (padding,),
+  pt: (padding-top,),
+  pr: (padding-right,),
+  pb: (padding-bottom,),
+  pl: (padding-left,),
+  px: (padding-left, padding-right),
+  py: (padding-top, padding-bottom)
+);
 
-  .row-gap-#{$name} {
-    row-gap: var(--spacing-#{$name}) !important;
-  }
-
-  .col-gap-#{$name} {
-    column-gap: var(--spacing-#{$name}) !important;
-  }
-
-  // Margins
-  .mt-#{$name} {
-    margin-top: var(--spacing-#{$name}) !important;
-  }
-
-  .mb-#{$name} {
-    margin-bottom: var(--spacing-#{$name}) !important;
-  }
-
-  .ml-#{$name} {
-    margin-left: var(--spacing-#{$name}) !important;
-  }
-
-  .mr-#{$name} {
-    margin-right: var(--spacing-#{$name}) !important;
-  }
-
-  .mx-#{$name} {
-    margin-left: var(--spacing-#{$name}) !important;
-    margin-right: var(--spacing-#{$name}) !important;
-  }
-
-  .my-#{$name} {
-    margin-top: var(--spacing-#{$name}) !important;
-    margin-bottom: var(--spacing-#{$name}) !important;
-  }
-
-  // Paddings
-  .p-#{$name} {
-    padding: var(--spacing-#{$name}) !important;
-  }
-
-  .pt-#{$name} {
-    padding-top: var(--spacing-#{$name}) !important;
-  }
-
-  .pr-#{$name} {
-    padding-right: var(--spacing-#{$name}) !important;
-  }
-
-  .pb-#{$name} {
-    padding-bottom: var(--spacing-#{$name}) !important;
-  }
-
-  .pl-#{$name} {
-    padding-left: var(--spacing-#{$name}) !important;
-  }
-
-  .px-#{$name} {
-    padding-left: var(--spacing-#{$name}) !important;
-    padding-right: var(--spacing-#{$name}) !important;
-  }
-
-  .py-#{$name} {
-    padding-top: var(--spacing-#{$name}) !important;
-    padding-bottom: var(--spacing-#{$name}) !important;
+@mixin generate-spacing-utilities($prefix: "") {
+  @each $name in map.keys(space.$spacing-steps) {
+    @each $utility, $properties in $spacing-utilities {
+      .#{$prefix}#{$utility}-#{$name} {
+        @each $property in $properties {
+          #{$property}: var(--spacing-#{$name}) !important;
+        }
+      }
+    }
   }
 }
 
 @include generate-utilities();
+@include generate-spacing-utilities();
 
 @each $bp-name in map.keys(bp.$breakpoints) {
   @include bp.respond-to($bp-name) {
     @include generate-utilities($bp-name);
+    @include generate-spacing-utilities("#{$bp-name}\\:");
   }
 }
 

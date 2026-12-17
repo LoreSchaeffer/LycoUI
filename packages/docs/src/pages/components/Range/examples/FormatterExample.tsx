@@ -5,11 +5,18 @@ export const description = <p>Supply a custom function to format the tooltip val
 export const order = 6;
 
 export const vanillaHtml = `
-<!-- To use a custom formatter in Vanilla JS: -->
-<!-- 1. Define window.lycoFormatters.timeFormat = function(value) { ... } -->
-<!-- 2. Add data-tooltip-format="timeFormat" to the input -->
-
-<input type="range" class="range-custom" data-variant="warning" data-tooltip-format="timeFormat" min="0" max="300" value="125" />
+<input type="range" class="range-custom" aria-label="Time" data-variant="warning"
+       data-tooltip-format="timeFormat" min="0" max="300" value="125">
+<script>
+    window.lycoFormatters = {
+        ...window.lycoFormatters,
+        timeFormat(value) {
+            const hours = Math.floor(value / 60);
+            const minutes = value % 60;
+            return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0');
+        }
+    };
+</script>
 `;
 
 export default function FormatterExample() {
@@ -22,7 +29,7 @@ export default function FormatterExample() {
     return (
         <Row>
             <Col span={6}>
-                <Range variant="warning" min={0} max={300} defaultValue={125} tooltipFormatter={formatTime}/>
+                <Range aria-label="Time" variant="warning" min={0} max={300} defaultValue={125} tooltipFormatter={formatTime}/>
             </Col>
         </Row>
     );

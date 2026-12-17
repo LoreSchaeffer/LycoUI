@@ -17,7 +17,7 @@ export default function NotificationDoc() {
                 description={
                     <div style={{display: 'flex', flexDirection: 'column', gap: '1.5rem'}}>
                         <p>
-                            A rich, position-aware notification system featuring automatic dismissal, progress bars, semantic icons, and hover-to-pause logic. Use it to deliver system-level alerts and feedback.
+                            A rich, position-aware notification system featuring automatic dismissal, progress bars, semantic icons, stack limits, and hover- and focus-to-pause logic. In Vanilla JS, use the <code>notification</code> manager (<code>show</code>, <code>close</code>, <code>setPosition</code>, <code>setMaxNotifications</code>, <code>destroy</code>).
                         </p>
                         <div style={{padding: '1rem', backgroundColor: 'var(--color-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border-subtle)'}}>
                             <strong>Setup Instructions</strong>
@@ -40,7 +40,7 @@ export default function App() {
                         </div>
                     </div>
                 }
-                a11yNotes={`Uses \`role="alert"\` or \`role="status"\` depending on severity. Automatically announces to screen readers.`}
+                a11yNotes={`Each notification uses \`role="status"\` so new toasts announce once without re-announcing existing items in the stack, and pauses auto-dismissal while hovered or focused.`}
                 exampleModules={exampleModules}
                 rawSources={rawSources as Record<string, string>}
                 apiConfig={apiConfig}

@@ -36,7 +36,7 @@ export const accordionProps: PropDefinition[] = [
         name: 'onChange',
         type: '(keys: string[]) => void',
         defaultValue: 'undefined',
-        description: 'Callback fired when an item is toggled.',
+        description: 'Callback fired when an item is toggled. In HTML, listen for lyco:accordion-change (event.detail.key and event.detail.activeKeys).',
     }
 ];
 
@@ -51,7 +51,7 @@ export const accordionItemProps: PropDefinition[] = [
         name: 'eventKey',
         type: 'string',
         defaultValue: 'undefined',
-        description: 'A unique identifier for the item. If not provided, an auto-generated ID is used.',
+        description: 'A unique identifier for the item. In HTML, set data-event-key (or id) on .accordion-item-custom.',
     },
     {
         name: 'disabled',

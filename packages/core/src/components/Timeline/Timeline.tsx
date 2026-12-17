@@ -10,9 +10,9 @@ export interface TimelineProps extends React.OlHTMLAttributes<HTMLOListElement> 
     orientation?: 'horizontal' | 'vertical';
     /**
      * The alignment of the timeline items.
-     * 'alternate' only applies to vertical orientation.
+     * Only applies to vertical orientation. 'left' and 'right' alias logical start and end.
      */
-    align?: 'left' | 'right' | 'alternate';
+    align?: 'left' | 'right' | 'start' | 'end' | 'alternate';
     /** The TimelineItem components to be rendered */
     children?: React.ReactNode;
 }
@@ -25,7 +25,7 @@ export const Timeline = forwardRef<HTMLOListElement, TimelineProps>(
     (
         {
             orientation = 'vertical',
-            align = 'left',
+            align = 'start',
             children,
             className,
             ...props
@@ -38,7 +38,10 @@ export const Timeline = forwardRef<HTMLOListElement, TimelineProps>(
                 className={clsx(
                     'timeline',
                     `timeline-${orientation}`,
-                    orientation === 'vertical' && align === 'alternate' && 'timeline-alternate',
+                    orientation === 'vertical' && {
+                        'timeline-end': align === 'end' || align === 'right',
+                        'timeline-alternate': align === 'alternate',
+                    },
                     className
                 )}
                 {...props}

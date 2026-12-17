@@ -1,12 +1,17 @@
 import {calendarDay, calendarDays, calendarMonth, calendarWeekdays, moveCalendarFocus, moveCalendarMonth} from './calendar-model';
 import {clampDate} from './date-model';
+import {calendarCellClass, calendarWeekdayClass, createPickerIcon} from './picker-markup';
 
 function focusCalendarDay(container: HTMLElement, date: Date): void {
     const cell = container.querySelector<HTMLButtonElement>(`[data-calendar-day="${date.getTime()}"]`);
     if (!cell || cell.disabled || container.closest('[hidden]')) return;
     const previous = container.querySelector<HTMLButtonElement>('[role="gridcell"][tabindex="0"]');
-    if (previous) previous.tabIndex = -1;
+    if (previous) {
+        previous.tabIndex = -1;
+        previous.classList.remove('is-focused');
+    }
     cell.tabIndex = 0;
+    cell.classList.add('is-focused');
     cell.focus();
 }
 
@@ -24,6 +29,7 @@ export function renderCalendar(
     const max = maxDate && calendarDay(maxDate);
     const view = clampDate(calendarDay(viewDate), min, max);
     const month = calendarMonth(view);
+    const today = calendarDay(new Date()).getTime();
     const selectedDay = selected && calendarDay(selected);
     const initialDay = clampDate(selectedDay && calendarMonth(selectedDay) === month ? selectedDay : view, min, max);
     const monthLabel = new Intl.DateTimeFormat(undefined, {month: 'long', year: 'numeric'}).format(view);
@@ -36,12 +42,12 @@ export function renderCalendar(
     title.className = 'datepicker-cal-title';
     title.setAttribute('aria-live', 'polite');
     title.textContent = monthLabel;
-    const monthButton = (difference: -1 | 1, label: string, symbol: string) => {
+    const monthButton = (difference: -1 | 1, label: string) => {
         const button = doc.createElement('button');
         button.type = 'button';
         button.className = 'datepicker-cal-nav-btn';
         button.setAttribute('aria-label', label);
-        button.textContent = symbol;
+        button.append(createPickerIcon(doc, difference < 0 ? 'previous' : 'next'));
         const target = clampDate(moveCalendarMonth(initialDay, difference), min, max);
         button.disabled = calendarMonth(target) === month;
         button.addEventListener('click', () => {
@@ -54,7 +60,7 @@ export function renderCalendar(
         });
         return button;
     };
-    header.append(monthButton(-1, 'Previous month', '‹'), title, monthButton(1, 'Next month', '›'));
+    header.append(monthButton(-1, 'Previous month'), title, monthButton(1, 'Next month'));
 
     const grid = doc.createElement('div');
     grid.className = 'datepicker-cal-grid';
@@ -70,8 +76,9 @@ export function renderCalendar(
     const weekdays = addRow();
     for (const name of calendarWeekdays) {
         const day = doc.createElement('span');
-        day.className = 'datepicker-cal-day-header';
+        day.className = calendarWeekdayClass;
         day.setAttribute('role', 'columnheader');
+        day.setAttribute('aria-label', name);
         day.textContent = name;
         weekdays.append(day);
     }
@@ -84,17 +91,17 @@ export function renderCalendar(
             const timestamp = date.getTime();
             const isSelected = timestamp === selectedDay?.getTime();
             const disabled = !!((min && date < min) || (max && date > max));
+            const focused = !disabled && timestamp === initialDay.getTime();
             button.type = 'button';
-            button.className = 'datepicker-cal-cell datepicker-cal-day';
+            button.className = calendarCellClass({outside: calendarMonth(date) !== month, selected: isSelected, today: timestamp === today, disabled, focused});
+            button.classList.add('datepicker-cal-day');
             button.dataset.calendarDay = String(timestamp);
             button.setAttribute('role', 'gridcell');
             button.setAttribute('aria-selected', String(isSelected));
-            button.classList.toggle('is-selected', isSelected);
-            button.classList.toggle('is-outside', calendarMonth(date) !== month);
-            button.classList.toggle('is-disabled', disabled);
+            button.setAttribute('aria-disabled', String(disabled));
             button.textContent = String(date.getDate());
             button.disabled = disabled;
-            button.tabIndex = !disabled && timestamp === initialDay.getTime() ? 0 : -1;
+            button.tabIndex = focused ? 0 : -1;
             button.addEventListener('click', () => {
                 const restoreFocus = doc.activeElement === button;
                 onSelect(date);

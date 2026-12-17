@@ -37,13 +37,8 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 export const Avatar = memo(forwardRef<HTMLDivElement, AvatarProps>(
     ({src, alt = '', fallback, size = 'md', shape = 'circle', className, ...props}, ref) => {
-        const [imageFailed, setImageFailed] = useState(false);
-
-        const handleError = () => {
-            setImageFailed(true);
-        };
-
-        const shouldShowFallback = !src || imageFailed;
+        const [failedSrc, setFailedSrc] = useState<string>();
+        const shouldShowFallback = !src || failedSrc === src;
 
         return (
             <div
@@ -57,15 +52,17 @@ export const Avatar = memo(forwardRef<HTMLDivElement, AvatarProps>(
                 {...props}
             >
                 {shouldShowFallback ? (
-                    <div className="avatar-fallback">
+                    <div className="avatar-fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined}>
                         {fallback}
                     </div>
                 ) : (
                     <img
+                        key={src}
                         src={src}
                         alt={alt}
                         className="avatar-image"
-                        onError={handleError}
+                        onError={() => setFailedSrc(src)}
+                        onLoad={() => setFailedSrc(undefined)}
                     />
                 )}
             </div>

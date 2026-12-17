@@ -28,4 +28,6 @@ export async function loadStaticVanillaPackage(page: Page, example: string, styl
         }
     });
     await page.goto(`${staticOrigin}/`);
+    // Reuse the script module so unresolved dependencies fail the test before locator checks time out.
+    await page.evaluate(async asset => { await import(asset); }, `${staticOrigin}/dist/vanilla.es.js`);
 }

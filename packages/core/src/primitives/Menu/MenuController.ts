@@ -18,6 +18,7 @@ export class MenuController extends BaseController {
     if (!this.surface.hidden) return;
     this.sync(true);
     this.releaseDismissal = createDismissableLayer({
+      owner: this.trigger.ownerDocument,
       contains: (target) => this.trigger.contains(target) || this.surface.contains(target),
       onDismiss: () => this.close(),
     });

@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {appendWithMaximum} from '../../packages/core/src/components/Notification/notification-store.ts';
+import {appendWithMaximum} from '../../packages/core/src/interaction/toast-store.ts';
 
 test('toast store applies a shared maximum-eviction policy', () => {
     const result = appendWithMaximum([{id: 'one'}, {id: 'two'}], {id: 'three'}, 2);

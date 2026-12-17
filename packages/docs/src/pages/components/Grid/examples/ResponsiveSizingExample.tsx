@@ -5,21 +5,25 @@ export const description = <p>Using a single set of <code>md</code> props, you c
 export const order = 2;
 
 export const vanillaHtml = `
-<div class="row">
-    <div class="col col-12 col-md-8"><div class="col-example">span=12 md=8</div></div>
-    <div class="col col-12 col-md-4"><div class="col-example">span=12 md=4</div></div>
+<div class="grid-container">
+  <div class="row">
+      <div class="col col-12 col-md-8"><div class="col-example">span=12 md=8</div></div>
+      <div class="col col-12 col-md-4"><div class="col-example">span=12 md=4</div></div>
+  </div>
 </div>
 `;
 
 export default function ResponsiveSizingExample() {
     return (
-        <Row>
-            <Col span={12} md={8}>
-                <div className={'col-example'}>span=12 md=8</div>
-            </Col>
-            <Col span={12} md={4}>
-                <div className={'col-example'}>span=12 md=4</div>
-            </Col>
-        </Row>
+        <div className="grid-container">
+            <Row>
+                <Col span={12} md={8}>
+                    <div className={'col-example'}>span=12 md=8</div>
+                </Col>
+                <Col span={12} md={4}>
+                    <div className={'col-example'}>span=12 md=4</div>
+                </Col>
+            </Row>
+        </div>
     );
 }

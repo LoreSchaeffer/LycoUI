@@ -27,11 +27,10 @@ const GridDoc: React.FC = () => {
                             Lyco UI’s grid system uses a series of containers, rows, and columns to layout and align content. It’s built with flexbox and is fully responsive.
                         </p>
                         <ul className="text-secondary mb-6" style={{paddingLeft: 'var(--spacing-6)'}}>
-                            <li className="mb-2"><strong>Rows are wrappers for columns.</strong> Each column has horizontal padding (called a gutter) for controlling the space between them.</li>
-                            <li className="mb-2"><strong>Columns are incredibly flexible.</strong> There are 12 template columns available per row (e.g. <code>.col--6</code>, <code>.col--md-4</code>), allowing you to create different
-                                combinations of elements that span any number of columns.
+                            <li className="mb-2"><strong>Rows are wrappers for columns.</strong> Place them directly in any container or add <code>.grid-container</code> around your rows for half a gutter of padding at each edge.</li>
+                            <li className="mb-2"><strong>Columns use 12 tracks per row.</strong> For example, use <code>.col-6</code> or <code>.col-md-4</code> to control the number of tracks a column occupies.
                             </li>
-                            <li className="mb-2"><strong>Gutters are powered by spacing tokens.</strong> The default gap uses <code>var(--spacing-4)</code> for a consistent, precise layout across the library.</li>
+                            <li className="mb-2"><strong>Gutters are powered by spacing tokens.</strong> The default gap uses <code>var(--spacing-4)</code>. Set <code>--gutter-x</code> or <code>--gutter-y</code> on a row to adjust its spacing.</li>
                         </ul>
                     </>
                 ),

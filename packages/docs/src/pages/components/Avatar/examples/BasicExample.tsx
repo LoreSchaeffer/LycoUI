@@ -5,11 +5,9 @@ export const description = <p>Avatars can display images, text initials, or icon
 export const order = 1;
 
 export const vanillaHtml = `
-<div class="avatar avatar-md avatar-circle">
-  <img src="https://i.pravatar.cc/150?img=32" alt="User profile" class="avatar-image" />
-</div>
-<div class="avatar avatar-md avatar-circle">
-  <div class="avatar-fallback">JD</div>
+<div class="avatar avatar-md avatar-circle" data-lyco-avatar>
+  <img src="data:image/png;base64,broken" alt="Jane Doe" class="avatar-image" />
+  <span class="avatar-fallback" hidden>JD</span>
 </div>
 `;
 
@@ -28,7 +26,7 @@ export default function BasicExample() {
                     <Avatar src="https://i.pravatar.cc/150?img=32" alt="User profile"/>
                     <Avatar fallback="JD"/>
                     <Avatar fallback={UserIcon}/>
-                    <Avatar src="https://invalid-url.com/broken-image.jpg" fallback="ER"/>
+                    <Avatar src="data:image/png;base64,broken" alt="Jane Doe" fallback="JD"/>
                 </div>
             </Col>
         </Row>

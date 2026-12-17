@@ -1,6 +1,11 @@
 import {BaseController} from '../../vanilla/BaseController';
 import {controllerRegistry} from '../../vanilla/controller-registry';
 import {elementsInRoot, preserveDomAttributes} from '../../vanilla/scoped-dom';
+import {
+    canZoom, galleryImageAlt, galleryThumbnailName, imageTransformStyle, initialTransform, nextGalleryIndex,
+    zoomControls, type ImageTransform, type ZoomAction,
+} from './gallery-model';
+import {ImageTransformController} from './image-transform';
 
 interface LycoImageViewerElement extends HTMLElement {
     lycoImageViewer?: LycoImageViewerController;
@@ -8,230 +13,177 @@ interface LycoImageViewerElement extends HTMLElement {
 }
 
 export function initLycoImageViewers(root: ParentNode = document): void {
-    const viewers = elementsInRoot(root, '.image-viewer');
-    viewers.forEach(viewer => {
-        if (!controllerRegistry.get(viewer, 'gallery')) {
-            const controller = new LycoImageViewerController(viewer);
-            (viewer as LycoImageViewerElement).lycoImageViewer = controller;
-            controllerRegistry.register(viewer, 'gallery', controller);
-            viewer.dataset.lycoInitialized = 'true';
-        }
-    });
+    for (const viewer of elementsInRoot(root, '.image-viewer:not([data-lyco-react])')) {
+        if (controllerRegistry.get(viewer, 'gallery') || viewer.querySelector('.image-viewer-container[data-lyco-react]')) continue;
+        const controller = new LycoImageViewerController(viewer);
+        (viewer as LycoImageViewerElement).lycoImageViewer = controller;
+        controllerRegistry.register(viewer, 'gallery', controller);
+        viewer.dataset.lycoInitialized = 'true';
+    }
 }
 
-/**
- * Controller for the Vanilla JS LycoImageViewer component.
- */
 export class LycoImageViewerController extends BaseController {
-    private readonly viewer: HTMLElement;
-    private readonly wrapper: HTMLElement | null;
-    private readonly backdrop: HTMLElement | null;
+    private readonly viewer: LycoImageViewerElement;
     private readonly mainImage: HTMLImageElement | null;
-    private readonly prevBtn: HTMLButtonElement | null;
-    private readonly nextBtn: HTMLButtonElement | null;
+    private readonly previous: HTMLButtonElement | null;
+    private readonly next: HTMLButtonElement | null;
     private readonly thumbnails: HTMLButtonElement[];
+    private readonly firstImageAlt: string | null;
+    private readonly initialIndex: number;
+    private readonly transform?: ImageTransformController;
+    private readonly zoomButtons = new Map<ZoomAction, HTMLButtonElement>();
+    private currentIndex: number;
 
-    private currentIndex: number = 0;
-    private scale: number = 1;
-    private position: { x: number; y: number } = {x: 0, y: 0};
-    private isDragging: boolean = false;
-    private dragStart: { x: number; y: number } = {x: 0, y: 0};
-
-    private readonly _onWheel: (e: WheelEvent) => void;
-    private readonly _onPointerDown: (e: PointerEvent) => void;
-    private readonly _onPointerMove: (e: PointerEvent) => void;
-    private readonly _onPointerUp: (e: PointerEvent) => void;
-    private readonly _onPrevClick: (e: MouseEvent) => void;
-    private readonly _onNextClick: (e: MouseEvent) => void;
-    private readonly _onBackdropClick: (e: MouseEvent) => void;
-    private readonly _thumbnailListeners: ((e: MouseEvent) => void)[] = [];
-
-    constructor(viewerElement: HTMLElement) {
+    constructor(viewer: LycoImageViewerElement) {
         super();
-        this.viewer = viewerElement;
-        this.wrapper = this.viewer.querySelector('.image-viewer-image-wrapper');
-        this.backdrop = this.viewer.querySelector('.image-viewer-container');
-        this.mainImage = this.viewer.querySelector('.image-viewer-image');
-
-        this.prevBtn = this.viewer.querySelector('.image-viewer-nav-prev');
-        this.nextBtn = this.viewer.querySelector('.image-viewer-nav-next');
-        this.thumbnails = Array.from(this.viewer.querySelectorAll('.image-viewer-thumbnail'));
-        if (this.wrapper) this.addCleanup(preserveDomAttributes(this.wrapper, ['style']));
-        if (this.mainImage) this.addCleanup(preserveDomAttributes(this.mainImage, ['src']));
-        if (this.prevBtn) this.addCleanup(preserveDomAttributes(this.prevBtn, ['style', 'disabled']));
-        if (this.nextBtn) this.addCleanup(preserveDomAttributes(this.nextBtn, ['style', 'disabled']));
-        this.thumbnails.forEach(thumb => this.addCleanup(preserveDomAttributes(thumb, ['class', 'aria-selected', 'aria-pressed'])));
-
-        this._onWheel = (e: WheelEvent) => this.handleWheel(e);
-        this._onPointerDown = (e: PointerEvent) => this.handlePointerDown(e);
-        this._onPointerMove = (e: PointerEvent) => this.handlePointerMove(e);
-        this._onPointerUp = (e: PointerEvent) => this.handlePointerUp(e);
-        this._onPrevClick = (e: MouseEvent) => {
-            e.stopPropagation();
-            this.navigate(-1);
-        };
-        this._onNextClick = (e: MouseEvent) => {
-            e.stopPropagation();
-            this.navigate(1);
-        };
-        this._onBackdropClick = (e: MouseEvent) => {
-            if (e.target === e.currentTarget) {
-                (this.viewer as LycoImageViewerElement).lycoModal?.hide();
-            }
-        };
-
-        // Determine initial index
-        const activeIndex = this.thumbnails.findIndex(btn => btn.classList.contains('is-active'));
-        if (activeIndex > -1) {
-            this.currentIndex = activeIndex;
+        this.viewer = viewer;
+        const backdrop = viewer.querySelector<HTMLElement>('.image-viewer-container');
+        const wrapper = viewer.querySelector<HTMLElement>('.image-viewer-image-wrapper');
+        this.mainImage = viewer.querySelector('.image-viewer-image');
+        this.firstImageAlt = this.mainImage?.getAttribute('alt') ?? null;
+        this.previous = viewer.querySelector('.image-viewer-nav-prev');
+        this.next = viewer.querySelector('.image-viewer-nav-next');
+        this.thumbnails = Array.from(viewer.querySelectorAll('.image-viewer-thumbnail'));
+        this.initialIndex = Math.max(0, this.thumbnails.findIndex(button => button.classList.contains('is-active')));
+        this.currentIndex = this.initialIndex;
+        this.addCleanup(preserveDomAttributes(viewer, ['aria-label']));
+        if (!viewer.hasAttribute('aria-label') && !viewer.hasAttribute('aria-labelledby')) viewer.setAttribute('aria-label', 'Image viewer');
+        if (this.mainImage) {
+            this.addCleanup(preserveDomAttributes(this.mainImage, ['src', 'alt']));
+            this.listen(this.mainImage, 'dragstart', event => event.preventDefault());
         }
 
-        this.bindEvents();
-
-        const Observer = this.viewer.ownerDocument.defaultView?.MutationObserver;
-        const observer = Observer && new Observer((mutations) => {
-            mutations.forEach((mutation) => {
-                if (mutation.attributeName === 'style' || mutation.attributeName === 'class') {
-                    if (this.viewer.style.display === 'none' || this.viewer.classList.contains('hidden')) {
-                        this.resetTransform();
-                    }
-                }
+        const close = viewer.querySelector<HTMLButtonElement>('.image-viewer-close');
+        if (close) this.prepareButton(close, 'Close');
+        for (const [button, direction, label] of [
+            [this.previous, -1, 'Previous image'], [this.next, 1, 'Next image'],
+        ] as const) {
+            if (!button) continue;
+            this.prepareButton(button, label);
+            this.addCleanup(preserveDomAttributes(button, ['hidden', 'aria-disabled', 'tabindex']));
+            this.listen(button, 'click', () => {
+                if (button.getAttribute('aria-disabled') !== 'true') this.goTo(nextGalleryIndex(this.currentIndex, this.thumbnails.length, direction, false));
             });
-        });
-        observer?.observe(this.viewer, {attributes: true});
-        this.addCleanup(() => observer?.disconnect());
-
-        this.updateGalleryState();
-    }
-
-    private bindEvents(): void {
-        if (this.backdrop) this.listen(this.backdrop, 'click', this._onBackdropClick as EventListener);
-        if (this.prevBtn) this.listen(this.prevBtn, 'click', this._onPrevClick as EventListener);
-        if (this.nextBtn) this.listen(this.nextBtn, 'click', this._onNextClick as EventListener);
+        }
 
         this.thumbnails.forEach((thumb, index) => {
-            const listener = (e: MouseEvent) => {
-                e.stopPropagation();
-                this.goToIndex(index);
-            };
-            this._thumbnailListeners.push(listener);
-            this.listen(thumb, 'click', listener as EventListener);
+            this.prepareButton(thumb, galleryThumbnailName(this.getThumbnailAlt(index), index));
+            this.addCleanup(preserveDomAttributes(thumb, ['class', 'aria-current']));
+            this.listen(thumb, 'click', () => this.goTo(index));
         });
 
-        if (this.wrapper) {
-            this.listen(this.wrapper, 'wheel', this._onWheel as EventListener);
-            this.listen(this.wrapper, 'pointerdown', this._onPointerDown as EventListener);
-            this.listen(this.wrapper, 'pointermove', this._onPointerMove as EventListener);
-            this.listen(this.wrapper, 'pointerup', this._onPointerUp as EventListener);
-            this.listen(this.wrapper, 'pointercancel', this._onPointerUp as EventListener);
+        if (wrapper && backdrop) {
+            const stage = this.ensureStage(wrapper);
+            this.setupZoom(backdrop, close);
+            this.addCleanup(preserveDomAttributes(wrapper, ['style', 'data-zoomed', 'data-dragging']));
+            this.transform = new ImageTransformController(wrapper, (value, dragging) => this.renderTransform(wrapper, value, dragging));
+            this.addCleanup(() => this.transform?.destroy());
+            this.renderTransform(wrapper, initialTransform, false);
+            let pointerDownInsideMedia = false;
+            const isBackdropTarget = (target: EventTarget | null) => target === backdrop || target === stage;
+            this.listen(backdrop, 'pointerdown', event => {
+                pointerDownInsideMedia = !isBackdropTarget(event.target);
+            });
+            this.listen(backdrop, 'click', event => {
+                const wasInsideMedia = pointerDownInsideMedia;
+                pointerDownInsideMedia = false;
+                if (wasInsideMedia) return;
+                if (isBackdropTarget(event.target)) this.viewer.lycoModal?.hide();
+            });
         }
+
+        const Observer = viewer.ownerDocument.defaultView?.MutationObserver;
+        const observer = Observer && new Observer(() => {
+            if (viewer.style.display === 'none' || viewer.classList.contains('hidden') || viewer.hidden) this.goTo(this.initialIndex);
+        });
+        observer?.observe(viewer, {attributes: true, attributeFilter: ['style', 'class', 'hidden']});
+        this.addCleanup(() => observer?.disconnect());
+        this.renderGallery();
     }
 
-    private updateTransform(): void {
-        if (!this.wrapper) return;
-        this.wrapper.style.transform = `translate(${this.position.x}px, ${this.position.y}px) scale(${this.scale})`;
-        this.wrapper.style.transition = this.isDragging ? 'none' : 'transform 0.1s ease-out';
+    private prepareButton(button: HTMLButtonElement, label: string): void {
+        this.addCleanup(preserveDomAttributes(button, ['type', 'aria-label']));
+        if (!button.hasAttribute('type')) button.type = 'button';
+        if (!button.hasAttribute('aria-label') && !button.hasAttribute('aria-labelledby')) button.setAttribute('aria-label', label);
     }
 
-    private resetTransform(): void {
-        this.scale = 1;
-        this.position = {x: 0, y: 0};
-        this.updateTransform();
+    private ensureStage(wrapper: HTMLElement): HTMLElement {
+        const authored = wrapper.parentElement;
+        if (authored?.classList.contains('image-viewer-stage')) return authored;
+        const stage = this.viewer.ownerDocument.createElement('div');
+        stage.className = 'image-viewer-stage';
+        wrapper.before(stage);
+        stage.append(wrapper);
+        this.addCleanup(() => stage.replaceWith(wrapper));
+        return stage;
     }
 
-    private navigate(direction: number): void {
-        const newIndex = this.currentIndex + direction;
-        if (newIndex >= 0 && newIndex < this.thumbnails.length) {
-            this.goToIndex(newIndex);
+    private setupZoom(backdrop: HTMLElement, close: HTMLButtonElement | null): void {
+        const toolbar = this.viewer.ownerDocument.createElement('div');
+        toolbar.className = 'image-viewer-zoom';
+        toolbar.setAttribute('role', 'group');
+        toolbar.setAttribute('aria-label', 'Image zoom');
+        for (const {action, label, text} of zoomControls) {
+            const button = this.viewer.ownerDocument.createElement('button');
+            button.type = 'button';
+            button.setAttribute('aria-label', label);
+            button.textContent = text;
+            toolbar.append(button);
+            this.zoomButtons.set(action, button);
+            this.listen(button, 'click', () => this.transform?.zoom(action));
         }
+        if (close?.parentElement === backdrop) close.after(toolbar);
+        else backdrop.prepend(toolbar);
+        this.addCleanup(() => toolbar.remove());
     }
 
-    private goToIndex(index: number): void {
+    private renderTransform(wrapper: HTMLElement, value: ImageTransform, dragging: boolean): void {
+        wrapper.style.transform = imageTransformStyle(value);
+        wrapper.toggleAttribute('data-zoomed', value.scale > 1);
+        wrapper.toggleAttribute('data-dragging', dragging);
+        for (const [action, button] of this.zoomButtons) button.setAttribute('aria-disabled', String(!canZoom(value, action)));
+    }
+
+    private getThumbnailAlt(index: number): string | undefined {
+        const thumb = this.thumbnails[index];
+        const alt = thumb?.getAttribute('data-image-alt') ?? (thumb?.querySelector('img')?.alt || null);
+        return alt ?? (index === this.initialIndex ? this.firstImageAlt ?? undefined : undefined);
+    }
+
+    private goTo(index: number): void {
+        this.transform?.reset();
         if (index === this.currentIndex) return;
         this.currentIndex = index;
+        this.renderGallery();
+    }
 
-        // Update main image source
+    private renderGallery(): void {
         const thumb = this.thumbnails[this.currentIndex];
         if (thumb && this.mainImage) {
-            const highResUrl = thumb.getAttribute('data-image-src');
-            if (highResUrl) {
-                this.mainImage.src = highResUrl;
-            }
+            const src = thumb.getAttribute('data-image-src') ?? thumb.querySelector('img')?.getAttribute('src');
+            if (src) this.mainImage.setAttribute('src', src);
+            this.mainImage.alt = galleryImageAlt(this.getThumbnailAlt(this.currentIndex), this.currentIndex);
         }
-
-        this.resetTransform();
-        this.updateGalleryState();
-    }
-
-    private updateGalleryState(): void {
-        if (this.thumbnails.length <= 1) {
-            if (this.prevBtn) this.prevBtn.style.display = 'none';
-            if (this.nextBtn) this.nextBtn.style.display = 'none';
-        } else {
-            if (this.prevBtn) {
-                this.prevBtn.style.display = this.currentIndex === 0 ? 'none' : 'flex';
-            }
-            if (this.nextBtn) {
-                this.nextBtn.style.display = this.currentIndex === this.thumbnails.length - 1 ? 'none' : 'flex';
-            }
+        for (const [button, atEdge] of [
+            [this.previous, this.currentIndex === 0], [this.next, this.currentIndex === this.thumbnails.length - 1],
+        ] as const) {
+            if (!button) continue;
+            button.hidden = this.thumbnails.length <= 1;
+            button.setAttribute('aria-disabled', String(atEdge));
+            button.tabIndex = atEdge ? -1 : 0;
         }
-
-        this.thumbnails.forEach((thumb, index) => {
-            if (index === this.currentIndex) {
-                thumb.classList.add('is-active');
-                thumb.setAttribute('aria-current', 'true');
-            } else {
-                thumb.classList.remove('is-active');
-                thumb.removeAttribute('aria-current');
-            }
+        this.thumbnails.forEach((thumbnail, index) => {
+            const active = index === this.currentIndex;
+            thumbnail.classList.toggle('is-active', active);
+            if (active) thumbnail.setAttribute('aria-current', 'true');
+            else thumbnail.removeAttribute('aria-current');
         });
-    }
-
-    private handleWheel(e: WheelEvent): void {
-        e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.1 : -0.1;
-        this.scale = Math.min(Math.max(this.scale + delta, 0.5), 4);
-        if (this.scale <= 1) {
-            this.position = {x: 0, y: 0};
-        }
-        this.updateTransform();
-    }
-
-    private handlePointerDown(e: PointerEvent): void {
-        if (this.scale > 1 && this.wrapper) {
-            this.isDragging = true;
-            this.dragStart = {
-                x: e.clientX - this.position.x,
-                y: e.clientY - this.position.y
-            };
-            this.wrapper.setPointerCapture(e.pointerId);
-        }
-    }
-
-    private handlePointerMove(e: PointerEvent): void {
-        if (!this.isDragging) return;
-        this.position = {
-            x: e.clientX - this.dragStart.x,
-            y: e.clientY - this.dragStart.y
-        };
-        this.updateTransform();
-    }
-
-    private handlePointerUp(e: PointerEvent): void {
-        if (!this.isDragging) return;
-        this.isDragging = false;
-        if (this.wrapper) {
-            this.wrapper.releasePointerCapture(e.pointerId);
-            this.updateTransform();
-        }
     }
 
     public override destroy(): void {
         super.destroy();
-        this._thumbnailListeners.length = 0;
-
         delete this.viewer.dataset.lycoInitialized;
-        delete (this.viewer as LycoImageViewerElement).lycoImageViewer;
+        delete this.viewer.lycoImageViewer;
     }
 }
 

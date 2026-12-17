@@ -27,6 +27,20 @@ test('the static Vanilla package highlights the documented editor and falls back
     expect(await editor.evaluate(element => getComputedStyle(element).color)).not.toBe('rgba(0, 0, 0, 0)');
 });
 
+test('the static package enhances the documented ColorPicker examples', async ({page}) => {
+    await loadVanillaPackage(page, 'ColorPicker/examples/BasicExample.tsx');
+    await expect(page.locator('.color-picker #accent-color')).toHaveValue('#3366cc');
+
+    await loadVanillaPackage(page, 'ColorPicker/examples/PredefinedSwatchesExample.tsx');
+    await page.locator('.color-picker-trigger').click();
+    await page.locator('button[data-color="#FCA311"]').click();
+    await expect(page.locator('#brand-color')).toHaveValue('#fca311');
+
+    await loadVanillaPackage(page, 'ColorPicker/examples/CompactExample.tsx');
+    await expect(page.locator('.color-picker.is-compact')).toHaveCount(1);
+    await expect(page.locator('input[name="highlight"]')).toHaveValue('#e11d48');
+});
+
 for (const stack of ['React', 'Vanilla']) {
     test(`the built ${stack} package renders and opens the documented Modal`, async ({page}) => {
         if (stack === 'React') await page.goto('/package-react.html');

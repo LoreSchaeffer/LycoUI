@@ -1,4 +1,4 @@
-$bp-md: 768px;
+@use "../../core/src/styles/tokens/breakpoints" as bp;
 
 .docs-layout {
   display: flex;
@@ -7,20 +7,20 @@ $bp-md: 768px;
   background-color: var(--color-bg-root);
   color: var(--color-text-primary);
 
-  @media (min-width: $bp-md) {
+  @include bp.respond-to('md') {
     display: grid;
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 280px minmax(0, 1fr);
   }
 }
 
 .docs-mobile-navbar {
-  @media (min-width: $bp-md) {
+  @include bp.respond-to('md') {
     display: none;
   }
 }
 
 .docs-sidebar {
-  @media (min-width: $bp-md) {
+  @include bp.respond-to('md') {
     position: sticky !important;
     top: 0;
     height: 100vh;
@@ -33,7 +33,7 @@ $bp-md: 768px;
     display: flex;
     align-items: center;
     gap: var(--spacing-2);
-    font-size: var(--font-size-xs);
+    font-size: var(--text-caption);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--color-text-muted);
@@ -43,7 +43,7 @@ $bp-md: 768px;
 
   &__logo {
     font-weight: 700;
-    font-size: var(--font-size-lg, 1.25rem);
+    font-size: var(--text-body-lg);
     letter-spacing: -0.025em;
   }
 
@@ -63,7 +63,7 @@ $bp-md: 768px;
     display: block;
     color: var(--color-text-secondary);
     text-decoration: none;
-    font-size: var(--font-size-xs);
+    font-size: var(--text-caption);
     padding: var(--spacing-1) var(--spacing-2);
     border-radius: var(--radius-sm);
     transition: all 200ms ease;
@@ -88,13 +88,13 @@ $bp-md: 768px;
   min-width: 0;
   margin: 0 auto;
 
-  @media (min-width: $bp-md) {
+  @include bp.respond-to('md') {
     padding: var(--spacing-10);
   }
 }
 
 .text-lead {
-  font-size: var(--font-size-lg);
+  font-size: var(--text-body-lg);
   line-height: 1.6;
   color: var(--color-text-secondary);
 }

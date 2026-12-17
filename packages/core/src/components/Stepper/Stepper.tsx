@@ -3,6 +3,7 @@ import React, {forwardRef} from 'react';
 import clsx from 'clsx';
 import type {StepProps} from './Step';
 import {Step} from './Step';
+import {normalizeActiveStep, stepState} from './stepper-model';
 
 /**
  * Props for the Stepper component.
@@ -43,13 +44,13 @@ export const Stepper = forwardRef<HTMLOListElement, StepperProps>(
     ) => {
         // Map over children to inject props
         const steps = React.Children.toArray(children).filter(React.isValidElement);
+        const active = normalizeActiveStep(activeStep, steps.length);
 
         const mappedChildren = steps.map((child, index) => {
             const childProps = (child.props || {}) as Record<string, unknown>;
             if (child.type === Step || 'title' in childProps) {
                 // Determine step state
-                const isActive = index === activeStep;
-                const isCompleted = index < activeStep;
+                const {isActive, isCompleted} = stepState(index, active);
                 const isLast = index === steps.length - 1;
 
                 const childElement = child as React.ReactElement<StepProps>;
@@ -80,6 +81,7 @@ export const Stepper = forwardRef<HTMLOListElement, StepperProps>(
                 )}
                 style={customStyle}
                 {...props}
+                data-lyco-react
             >
                 {mappedChildren}
             </ol>

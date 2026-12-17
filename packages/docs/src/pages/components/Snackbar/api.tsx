@@ -39,6 +39,21 @@ export const snackbarOptionsProps: PropDefinition[] = [
     }
 ];
 
+export const snackbarProviderProps: PropDefinition[] = [
+    {
+        name: 'children',
+        type: 'React.ReactNode',
+        required: true,
+        description: 'Application content rendered inside the provider.'
+    },
+    {
+        name: 'maxSnackbars',
+        type: 'number',
+        defaultValue: '5',
+        description: 'Maximum number of snackbars visible simultaneously. Oldest items are evicted when exceeded.'
+    }
+];
+
 export const useSnackbarApi: PropDefinition[] = [
     {
         name: 'showSnackbar',
@@ -52,7 +67,35 @@ export const useSnackbarApi: PropDefinition[] = [
     }
 ];
 
+export const vanillaSnackbarApi: PropDefinition[] = [
+    {
+        name: 'show',
+        type: '(options: VanillaSnackbarOptions) => string',
+        description: 'Displays a Snackbar in HTML/JS and returns its unique ID.'
+    },
+    {
+        name: 'close',
+        type: '(id: string) => void',
+        description: 'Closes an active Snackbar by ID.'
+    },
+    {
+        name: 'setMaxSnackbars',
+        type: '(maximum: number) => void',
+        defaultValue: '5',
+        description: 'Sets the maximum number of visible Snackbars.'
+    },
+    {
+        name: 'destroy',
+        type: '() => void',
+        description: 'Clears all active Snackbars and timers.'
+    }
+];
+
 export const apiConfig = [
+    {
+        name: 'SnackbarProvider',
+        data: snackbarProviderProps
+    },
     {
         name: 'SnackbarOptions',
         data: snackbarOptionsProps
@@ -60,5 +103,9 @@ export const apiConfig = [
     {
         name: 'useSnackbar',
         data: useSnackbarApi
+    },
+    {
+        name: 'Vanilla Manager (snackbar)',
+        data: vanillaSnackbarApi
     }
 ];

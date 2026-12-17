@@ -128,6 +128,32 @@ describe('native form control contracts', () => {
         expect(host.querySelector('#bio-message')?.getAttribute('role')).toBe('alert');
     });
 
+    it.each(['input', 'textarea'])('preserves live description changes and authored IDs on declarative %s', (tag) => {
+        host.innerHTML = `<p id="field-message">Existing help</p><p id="new-help">New help</p><${tag} id="field" class="${tag}-custom" required aria-describedby="field-message" aria-invalid="false" data-validation="auto">${tag === 'textarea' ? '</textarea>' : ''}`;
+        const field = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(tag)!;
+        const init = tag === 'input' ? initLycoInputs : initLycoTextareas;
+        init(host);
+        field.focus();
+        field.blur();
+
+        const generatedId = host.querySelector('[role="alert"]')!.id;
+        expect(generatedId).not.toBe('field-message');
+        field.setAttribute('aria-describedby', `new-help ${generatedId}`);
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+        expect(field.getAttribute('aria-describedby')).toBe(`new-help ${generatedId}`);
+        field.value = 'Ada';
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+        expect(field.getAttribute('aria-describedby')).toBe('new-help');
+        expect(field.getAttribute('aria-invalid')).toBe('false');
+
+        field.value = '';
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+        field.setAttribute('aria-describedby', `field-message ${host.querySelector('[role="alert"]')!.id}`);
+        controllerRegistry.destroy(host);
+        expect(field.getAttribute('aria-describedby')).toBe('field-message');
+        expect(field.getAttribute('aria-invalid')).toBe('false');
+    });
+
     it('uses the React checkbox DOM property while forwarding the native input', async () => {
         const warn = vi.spyOn(console, 'error');
         try {

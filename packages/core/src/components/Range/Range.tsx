@@ -1,8 +1,9 @@
 import './Range.scss';
-import React, {forwardRef, useCallback, useLayoutEffect, useState} from 'react';
+import React, {forwardRef, useCallback, useLayoutEffect, useMemo, useState} from 'react';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from '../../types/types';
 import {getRangeState, listenForRangeReset} from './range-value';
+import {createRangeTooltipFormatter, type RangeTooltipFormat} from './range-format';
 
 /**
  * Props for the Range component.
@@ -14,6 +15,8 @@ export interface RangeProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
     size?: SizeVariant;
     /** Function to format the tooltip value */
     tooltipFormatter?: (value: number) => React.ReactNode;
+    /** Localized numeric tooltip format, overridden by tooltipFormatter when supplied. */
+    tooltipFormat?: RangeTooltipFormat;
     /** Whether to show the tooltip */
     showTooltip?: boolean;
     /** Size of the tooltip */
@@ -43,6 +46,7 @@ export const Range = forwardRef<HTMLInputElement, RangeProps>(
             onChange,
             onInput,
             tooltipFormatter,
+            tooltipFormat,
             showTooltip = true,
             tooltipSize = 'md',
             tooltipTrigger = 'active',
@@ -97,7 +101,8 @@ export const Range = forwardRef<HTMLInputElement, RangeProps>(
             setIsHovered(Math.abs(x - thumbX) <= thumbSize / 2 + 4);
         }, [tooltipTrigger, size, percent]);
 
-        const tooltipValue = tooltipFormatter ? tooltipFormatter(currentValue) : currentValue.toString();
+        const localizedFormatter = useMemo(() => createRangeTooltipFormatter(tooltipFormat), [tooltipFormat]);
+        const tooltipValue = (tooltipFormatter ?? localizedFormatter)(currentValue);
 
         const charCount = typeof tooltipValue === 'string' || typeof tooltipValue === 'number'
             ? String(tooltipValue).length

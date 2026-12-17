@@ -26,7 +26,8 @@ interface Props {
     dropdownId: string;
     focusedIndex: number;
     inputValue: string;
-    dropdownStyles: CSSProperties;
+    dropdownStyles?: CSSProperties;
+    portalHost?: HTMLElement;
     listboxRef: RefObject<HTMLUListElement | null>;
     controlProps: SelectControlProps;
     onToggle: () => void;
@@ -39,7 +40,7 @@ interface Props {
 
 export function SelectRenderer({
     rootRef, rootProps, className, style, options, selected, value, placeholder, icon, size, disabled, searchable,
-    open, error, errorId, dropdownId, focusedIndex, inputValue, dropdownStyles, listboxRef, controlProps, onToggle,
+    open, error, errorId, dropdownId, focusedIndex, inputValue, dropdownStyles, portalHost, listboxRef, controlProps, onToggle,
     onInputClick, onKeyDown, onInputChange, onSelect, onFocus,
 }: Props) {
     const active = open ? options[focusedIndex] : undefined;
@@ -50,7 +51,7 @@ export function SelectRenderer({
             activeId={active ? `${dropdownId}-option-${active.id}` : undefined} onToggle={onToggle}
             onInputClick={onInputClick} onKeyDown={onKeyDown} onInputChange={onInputChange}/>
         <SelectOptions open={open} listboxId={dropdownId} options={options} value={value} focusedIndex={focusedIndex}
-            styles={dropdownStyles} listboxRef={listboxRef} onSelect={onSelect} onFocus={onFocus}/>
+            styles={dropdownStyles} portalHost={portalHost} listboxRef={listboxRef} onSelect={onSelect} onFocus={onFocus}/>
         {error && <div className="select-error-message" id={errorId} role="alert">{error}</div>}
     </div>;
 }

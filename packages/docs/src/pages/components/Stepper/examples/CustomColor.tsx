@@ -6,9 +6,8 @@ export const description = 'Provide a custom semantic color name via the `color`
 export const order = 6;
 
 export const vanillaHtml = `
-<ol class="stepper stepper-horizontal" style="--stepper-color-base: var(--fuchsia-500);">
-  <li class="step is-completed">
-    <span class="hidden">Completed: </span>
+<ol class="stepper stepper-horizontal" data-active-step="1" style="--stepper-color-base: var(--fuchsia-500);">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">1</div>
     </div>
@@ -16,7 +15,7 @@ export const vanillaHtml = `
       <div class="step-title">First Step</div>
     </div>
   </li>
-  <li class="step is-active" aria-current="step">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">2</div>
     </div>

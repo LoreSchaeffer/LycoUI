@@ -21,6 +21,7 @@
     flex: 1;
     width: 100%;
     min-width: 0;
+    min-block-size: var(--control-min-target, 0px);
     background: transparent;
     border: none;
     outline: none;
@@ -52,6 +53,8 @@
     flex-shrink: 0;
     width: 1.25rem;
     height: 1.25rem;
+    min-inline-size: var(--control-min-target, 0px);
+    min-block-size: var(--control-min-target, 0px);
     border-radius: var(--radius-full);
     color: var(--color-text-secondary);
     cursor: pointer;
@@ -69,7 +72,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--datepicker-color-base);
+      outline: var(--control-focus-width, 2px) solid var(--datepicker-color-base);
       outline-offset: 1px;
     }
   }

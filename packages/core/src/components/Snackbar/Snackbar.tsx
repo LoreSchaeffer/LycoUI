@@ -52,7 +52,6 @@ export const Snackbar = forwardRef<HTMLDivElement, SnackbarProps>((
                 className
             )}
             role="status"
-            aria-live="polite"
             style={{
                 '--snackbar-color-base': getVariantColor(variant),
                 '--snackbar-color-contrast': getContrastColor(variant),

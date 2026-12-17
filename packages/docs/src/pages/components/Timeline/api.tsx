@@ -9,9 +9,9 @@ export const timelinePropsData: PropDefinition[] = [
     },
     {
         name: 'align',
-        type: "'left' | 'right' | 'alternate'",
-        defaultValue: "'left'",
-        description: 'The alignment of the timeline items. "alternate" only applies to the vertical orientation, creating a zigzag layout.'
+        type: "'start' | 'end' | 'alternate' | 'left' | 'right'",
+        defaultValue: "'start'",
+        description: <>Vertical timelines support logical start, end, and alternating layouts. <code>left</code> and <code>right</code> are aliases for <code>start</code> and <code>end</code>. In HTML, use <code>.timeline-end</code> with <code>.timeline-vertical</code> for end alignment.</>
     },
     {
         name: 'children',

@@ -6,9 +6,8 @@ export const description = 'Demonstrates a stepper with a step in an error state
 export const order = 3;
 
 export const vanillaHtml = `
-<ol class="stepper stepper-horizontal">
-  <li class="step is-completed">
-    <span class="hidden">Completed: </span>
+<ol class="stepper stepper-horizontal" data-active-step="1">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">1</div>
     </div>

@@ -24,7 +24,7 @@ export const vanillaHtml = `
     </button>
 
     <div class="image-viewer-image-wrapper">
-      <img src="https://picsum.photos/seed/lyco1/800/600" class="image-viewer-image" />
+      <img src="https://picsum.photos/seed/lyco1/800/600" alt="Random image 1" class="image-viewer-image" />
     </div>
 
     <button class="image-viewer-nav image-viewer-nav-next" aria-label="Next image">
@@ -33,14 +33,14 @@ export const vanillaHtml = `
 
     <div class="image-viewer-thumbnails">
       <div class="image-viewer-thumbnails-track">
-        <button class="image-viewer-thumbnail is-active" aria-current="true" data-image-src="https://picsum.photos/seed/lyco1/800/600">
-          <img src="https://picsum.photos/seed/lyco1/200/200" />
+        <button type="button" class="image-viewer-thumbnail is-active" aria-current="true" data-image-src="https://picsum.photos/seed/lyco1/800/600" data-image-alt="Random image 1">
+          <img src="https://picsum.photos/seed/lyco1/200/200" alt="" />
         </button>
-        <button class="image-viewer-thumbnail" data-image-src="https://picsum.photos/seed/lyco2/800/600">
-          <img src="https://picsum.photos/seed/lyco2/200/200" />
+        <button type="button" class="image-viewer-thumbnail" data-image-src="https://picsum.photos/seed/lyco2/800/600" data-image-alt="Random image 2">
+          <img src="https://picsum.photos/seed/lyco2/200/200" alt="" />
         </button>
-        <button class="image-viewer-thumbnail" data-image-src="https://picsum.photos/seed/lyco3/800/600">
-          <img src="https://picsum.photos/seed/lyco3/200/200" />
+        <button type="button" class="image-viewer-thumbnail" data-image-src="https://picsum.photos/seed/lyco3/800/600" data-image-alt="Random image 3">
+          <img src="https://picsum.photos/seed/lyco3/200/200" alt="" />
         </button>
       </div>
     </div>

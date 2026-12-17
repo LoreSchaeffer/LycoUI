@@ -226,6 +226,55 @@ export default function TypesDoc() {
                     </TableBody>
                 </Table>
             </section>
+
+            <section className="mb-10" id="breakpoint">
+                <h2 className="mb-4">Breakpoint</h2>
+                <p className="text-secondary mb-4">
+                    Responsive breakpoint keys shared between Sass utilities and the exported <Code inline>breakpoints</Code> map.
+                </p>
+                <Table>
+                    <TableHead>
+                        <TableRow>
+                            <TableCell isHeader>Value</TableCell>
+                            <TableCell isHeader>Minimum Width</TableCell>
+                        </TableRow>
+                    </TableHead>
+                    <TableBody>
+                        <TableRow><TableCell className="td-prop"><code>'sm'</code></TableCell><TableCell className="td-description"><code>640px</code></TableCell></TableRow>
+                        <TableRow><TableCell className="td-prop"><code>'md'</code></TableCell><TableCell className="td-description"><code>768px</code></TableCell></TableRow>
+                        <TableRow><TableCell className="td-prop"><code>'lg'</code></TableCell><TableCell className="td-description"><code>1024px</code></TableCell></TableRow>
+                        <TableRow><TableCell className="td-prop"><code>'xl'</code></TableCell><TableCell className="td-description"><code>1280px</code></TableCell></TableRow>
+                        <TableRow><TableCell className="td-prop"><code>'xxl'</code></TableCell><TableCell className="td-description"><code>1536px</code></TableCell></TableRow>
+                    </TableBody>
+                </Table>
+            </section>
+
+            <section className="mb-10" id="tooltip-position">
+                <h2 className="mb-4">TooltipPosition</h2>
+                <p className="text-secondary mb-4">
+                    Preferred floating placement for <Code inline>Tooltip</Code>, including logical RTL-aware edges.
+                </p>
+                <Code language="ts" code={"type TooltipPosition = 'top' | 'bottom' | 'left' | 'right' | 'inline-start' | 'inline-end';"} />
+            </section>
+
+            <section className="mb-10" id="alert-close-reason">
+                <h2 className="mb-4">AlertCloseReason</h2>
+                <p className="text-secondary mb-4">
+                    Reason argument passed to React <Code inline>Alert</Code> <Code inline>onClose</Code> and Vanilla <Code inline>lyco:alert-close</Code>.
+                </p>
+                <Code language="ts" code={"type AlertCloseReason = 'dismiss' | 'timeout';"} />
+            </section>
+
+            <section className="mb-10" id="range-tooltip-format">
+                <h2 className="mb-4">RangeTooltipFormat</h2>
+                <p className="text-secondary mb-4">
+                    Locale-aware <Code inline>Intl.NumberFormat</Code> configuration accepted by <Code inline>Range</Code> (<Code inline>tooltipFormat</Code>) and <Code inline>createRangeTooltipFormatter</Code>.
+                </p>
+                <Code
+                    language="ts"
+                    code={"type RangeTooltipFormat = { locale?: string } & (\n  | { style?: 'decimal' }\n  | { style: 'percent' }\n  | { style: 'currency'; currency: string }\n  | { style: 'unit'; unit: string }\n);"}
+                />
+            </section>
         </article>
     );
 }

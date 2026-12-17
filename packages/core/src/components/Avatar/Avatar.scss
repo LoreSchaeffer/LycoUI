@@ -12,6 +12,10 @@
   font-weight: 500;
   border: 1px solid var(--color-border-subtle);
 
+  > [hidden] {
+    display: none;
+  }
+
   /* Sizes */
   &-sm {
     width: 24px;

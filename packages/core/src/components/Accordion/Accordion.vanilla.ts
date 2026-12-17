@@ -1,6 +1,7 @@
 import {BaseController} from '../../vanilla/BaseController';
 import {controllerRegistry} from '../../vanilla/controller-registry';
 import {elementsInRoot, preserveDomAttributes} from '../../vanilla/scoped-dom';
+import {manageAccordionPanel} from './accordion-panel';
 
 export function initLycoAccordions(root: ParentNode = document): void {
     const accordions = elementsInRoot<HTMLDivElement>(root, '.accordion-custom');
@@ -13,11 +14,13 @@ export function initLycoAccordions(root: ParentNode = document): void {
 }
 
 class LycoAccordionController extends BaseController {
+    private readonly element: HTMLElement;
     private readonly allowMultiple: boolean;
     private items: AccordionItemController[] = [];
 
     constructor(customElement: HTMLDivElement) {
         super();
+        this.element = customElement;
         this.allowMultiple = customElement.getAttribute('data-allow-multiple') === 'true';
         const variant = customElement.getAttribute('data-variant') || 'primary';
         const flush = customElement.getAttribute('data-flush') === 'true';
@@ -32,7 +35,7 @@ class LycoAccordionController extends BaseController {
         const customItems = customElement.querySelectorAll<HTMLDivElement>(':scope > .accordion-item-custom');
         let index = 0;
         customItems.forEach(customItem => {
-            const itemController = new AccordionItemController(customItem, this, index++);
+            const itemController = new AccordionItemController(customItem, this, index++, this.allowMultiple || !this.items.some(item => item.isOpen()));
             this.items.push(itemController);
             this.addCleanup(() => itemController.destroy());
         });
@@ -48,6 +51,9 @@ class LycoAccordionController extends BaseController {
                 }
             });
         }
+        const view = this.element.ownerDocument.defaultView;
+        const options = {bubbles: true, detail: {key: toggledItem.key, activeKeys: this.items.filter(item => item.isOpen()).map(item => item.key)}};
+        this.element.dispatchEvent(new (view?.CustomEvent ?? CustomEvent)('lyco:accordion-change', options));
     }
 
 }
@@ -58,23 +64,26 @@ class AccordionItemController {
     private readonly element: HTMLDivElement;
     private readonly button: HTMLButtonElement;
     private readonly parent: LycoAccordionController;
+    private readonly panel: ReturnType<typeof manageAccordionPanel>;
+    readonly key: string;
     private open = false;
 
     private readonly _onClick: () => void;
     private readonly restore: () => void;
 
-    constructor(customItem: HTMLDivElement, parent: LycoAccordionController, index: number) {
+    constructor(customItem: HTMLDivElement, parent: LycoAccordionController, index: number, canStartOpen: boolean) {
         this.customItem = customItem;
         this.parent = parent;
         const document = customItem.ownerDocument;
         this.restore = preserveDomAttributes(customItem, ['class']);
 
         const title = customItem.getAttribute('data-title') || 'Item';
-        const initiallyOpen = customItem.getAttribute('data-open') === 'true';
         const disabled = customItem.hasAttribute('disabled');
+        const initiallyOpen = canStartOpen && !disabled && customItem.getAttribute('data-open') === 'true';
         this.contentNodes = Array.from(customItem.childNodes);
 
         const baseId = `lyco-acc-${Math.random().toString(36).substr(2, 9)}-${index}`;
+        this.key = customItem.dataset.eventKey || customItem.id || String(index);
         const headerId = `${baseId}-header`;
         const collapseId = `${baseId}-collapse`;
 
@@ -129,6 +138,8 @@ class AccordionItemController {
         collapseInner.appendChild(body);
         collapse.appendChild(collapseInner);
         this.element.appendChild(collapse);
+        this.panel = manageAccordionPanel(collapse, this.button);
+        this.panel.setOpen(initiallyOpen);
 
         this._onClick = () => this.toggle();
         this.button.addEventListener('click', this._onClick);
@@ -148,9 +159,7 @@ class AccordionItemController {
         this.open = false;
         this.element.classList.remove('is-open');
         this.button.setAttribute('aria-expanded', 'false');
-
-        const collapse = this.element.querySelector('.accordion-collapse');
-        if (collapse) collapse.setAttribute('aria-hidden', 'true');
+        this.panel.setOpen(false);
     }
 
     public toggle(): void {
@@ -165,13 +174,13 @@ class AccordionItemController {
 
         this.button.setAttribute('aria-expanded', String(this.open));
 
-        const collapse = this.element.querySelector('.accordion-collapse');
-        if (collapse) collapse.setAttribute('aria-hidden', String(!this.open));
+        this.panel.setOpen(this.open);
 
         this.parent.handleToggle(this);
     }
 
     public destroy(): void {
+        this.panel.destroy();
         this.button.removeEventListener('click', this._onClick);
         this.customItem.replaceChildren(...this.contentNodes);
         this.restore();

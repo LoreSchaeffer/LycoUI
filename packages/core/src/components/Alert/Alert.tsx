@@ -5,6 +5,8 @@ import type {FullVariant} from '../../types/types';
 import {getContrastColor, getVariantColor} from '../../utils/theme';
 import {TimedDismiss} from '../../interaction/timed-dismiss';
 
+export type AlertCloseReason = 'dismiss' | 'timeout';
+
 /**
  * AlertProps.
  */
@@ -34,7 +36,7 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
     /**
      * Callback fired when the alert is closed.
      */
-    onClose?: () => void;
+    onClose?: (reason: AlertCloseReason) => void;
 }
 
 /**
@@ -56,30 +58,27 @@ export const Alert = memo(forwardRef<HTMLDivElement, AlertProps>((
 ) => {
     const [isVisible, setIsVisible] = useState(true);
     const dismissRef = useRef<TimedDismiss | undefined>(undefined);
+    const closeCallback = useRef(onClose);
+    const closed = useRef(false);
+    closeCallback.current = onClose;
+    const close = useCallback((reason: AlertCloseReason) => {
+        if (closed.current) return;
+        closed.current = true;
+        dismissRef.current?.destroy();
+        setIsVisible(false);
+        closeCallback.current?.(reason);
+    }, []);
 
     useEffect(() => {
-        dismissRef.current?.destroy();
-        if (duration !== undefined) {
-            const dismiss = new TimedDismiss(duration * 1000, () => {
-                setIsVisible(false);
-                onClose?.();
-            });
-            dismissRef.current = dismiss;
-            dismiss.start();
-        }
+        if (duration === undefined || !Number.isFinite(duration) || duration <= 0 || closed.current) return;
+        const dismiss = new TimedDismiss(duration * 1000, () => close('timeout'));
+        dismissRef.current = dismiss;
+        dismiss.start();
         return () => {
-            dismissRef.current?.destroy();
+            dismiss.destroy();
             dismissRef.current = undefined;
         };
-    }, [duration, onClose]);
-
-    const handleClose = useCallback(() => {
-        if (dismissRef.current) dismissRef.current.close();
-        else {
-            setIsVisible(false);
-            onClose?.();
-        }
-    }, [onClose]);
+    }, [close, duration]);
 
     if (!isVisible) return null;
 
@@ -104,7 +103,7 @@ export const Alert = memo(forwardRef<HTMLDivElement, AlertProps>((
             {icon && <span className="alert-icon">{icon}</span>}
             <div className="alert-content">{children}</div>
             {closable && (
-                <button type="button" className="alert-close" aria-label="Close" onClick={handleClose}>
+                <button type="button" className="alert-close" aria-label="Close" onClick={() => close('dismiss')}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"/>
                         <line x1="6" y1="6" x2="18" y2="18"/>

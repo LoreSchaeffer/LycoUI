@@ -1,9 +1,8 @@
 import {openModalLayer} from '../../interaction/modal-layer';
-import {trapFocus} from '../../interaction/focus-scope';
 import {BaseController} from '../../vanilla/BaseController';
 import {controllerRegistry} from '../../vanilla/controller-registry';
 import {elementsInRoot, preserveDomAttributes} from '../../vanilla/scoped-dom';
-import {observeModalLabels} from './modal-accessibility';
+import {holdModalBodyClass, observeModalLabels} from './modal-accessibility';
 
 /** Extends HTMLElement to include the attached controller reference. */
 interface LycoModalElement extends HTMLElement {
@@ -48,43 +47,26 @@ export function initLycoModals(root: ParentNode = document): void {
     });
 }
 
-const modalBodyClasses = new WeakMap<HTMLElement, {count: number; originallyOpen: boolean}>();
-
-function holdModalBodyClass(body: HTMLElement): () => void {
-    const state = modalBodyClasses.get(body) ?? {count: 0, originallyOpen: body.classList.contains('modal-open')};
-    modalBodyClasses.set(body, state);
-    state.count += 1;
-    body.classList.add('modal-open');
-    return () => {
-        state.count -= 1;
-        if (state.count !== 0) return;
-        if (!state.originallyOpen) body.classList.remove('modal-open');
-        modalBodyClasses.delete(body);
-    };
-}
-
 /**
  * Controller for the Vanilla JS LycoModal component.
  */
 export class LycoModalController extends BaseController {
     private readonly modal: HTMLElement;
-    private readonly dialog: HTMLElement | null;
     private isOpen: boolean = false;
+    private pointerDownInsideModal: boolean = false;
     private disposeLayer?: () => void;
 
-    private readonly _onKeyDown: (e: KeyboardEvent) => void;
     private readonly _onBackdropClick: (e: MouseEvent) => void;
     private readonly _onCloseClick: (e: MouseEvent) => void;
 
     constructor(modalElement: HTMLElement) {
         super();
         this.modal = modalElement;
-        this.dialog = this.modal.querySelector('.modal-dialog');
-        this.addCleanup(preserveDomAttributes(modalElement, ['role', 'aria-modal', 'aria-hidden', 'class', 'style']));
+        this.addCleanup(preserveDomAttributes(modalElement, ['role', 'aria-modal', 'aria-hidden', 'class', 'style', 'tabindex']));
         this.modal.setAttribute('role', this.modal.getAttribute('role') || 'dialog');
         this.modal.setAttribute('aria-modal', 'true');
+        if (!this.modal.hasAttribute('tabindex')) this.modal.tabIndex = -1;
 
-        this._onKeyDown = (e: KeyboardEvent) => this.handleKeyDown(e);
         this._onBackdropClick = (e: MouseEvent) => this.handleBackdropClick(e);
         this._onCloseClick = (e: MouseEvent) => {
             e.preventDefault();
@@ -101,8 +83,10 @@ export class LycoModalController extends BaseController {
     }
 
     private bindEvents(): void {
+        this.listen(this.modal, 'pointerdown', (event) => {
+            this.pointerDownInsideModal = event.target !== this.modal;
+        });
         this.listen(this.modal, 'click', this._onBackdropClick as EventListener);
-        this.listen(this.modal, 'keydown', this._onKeyDown as EventListener);
         this.listen(this.modal, 'cancel', (event) => {
             if (!this.isOpen) return;
             event.preventDefault();
@@ -136,6 +120,7 @@ export class LycoModalController extends BaseController {
         this.disposeLayer = openModalLayer({
             root: this.modal,
             returnFocus,
+            onEscape: () => {if (this.closeOnEscape) this.hide();},
             onOpen: () => {
                 this.modal.style.display = 'flex';
                 this.modal.classList.remove('hidden');
@@ -162,21 +147,12 @@ export class LycoModalController extends BaseController {
     }
 
     private handleBackdropClick(e: MouseEvent): void {
+        const wasInsideModal = this.pointerDownInsideModal;
+        this.pointerDownInsideModal = false;
+        if (wasInsideModal) return;
         const closeOnOverlayClick = this.modal.getAttribute('data-lyco-close-on-overlay-click') !== 'false';
         if (closeOnOverlayClick && e.target === this.modal) {
             this.hide();
-        }
-    }
-
-    private handleKeyDown(e: KeyboardEvent): void {
-        if (!this.isOpen) return;
-        if (e.key === 'Escape' && this.closeOnEscape && typeof (this.modal as HTMLDialogElement).showModal !== 'function') {
-            e.preventDefault();
-            this.hide();
-        }
-
-        if (this.dialog) {
-            trapFocus(e, this.dialog);
         }
     }
 

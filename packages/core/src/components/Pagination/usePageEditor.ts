@@ -1,18 +1,31 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {normalizePageEdit} from './pagination-model';
 
 export function usePageEditor(currentPage: number, totalPages: number, onChange: (page: number) => void) {
     const [isEditing, setIsEditing] = useState(false);
     const [inputValue, setInputValue] = useState(String(currentPage));
     const inputRef = useRef<HTMLInputElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const editing = useRef(false);
+    const restoreFocus = useRef(false);
     useEffect(() => setInputValue(String(currentPage)), [currentPage]);
-    useEffect(() => { if (isEditing) inputRef.current?.focus(); }, [isEditing]);
-    const cancel = useCallback(() => { setIsEditing(false); setInputValue(String(currentPage)); }, [currentPage]);
-    const commit = useCallback(() => {
-        const page = normalizePageEdit(inputValue, totalPages);
+    useLayoutEffect(() => {
+        if (isEditing) inputRef.current?.focus({preventScroll: true});
+        else if (restoreFocus.current) triggerRef.current?.focus({preventScroll: true});
+        restoreFocus.current = false;
+    }, [isEditing]);
+    const start = () => {
+        editing.current = true;
+        setIsEditing(true);
+    };
+    const finish = (commit: boolean, fromKeyboard = false) => {
+        if (!editing.current) return;
+        editing.current = false;
+        restoreFocus.current = fromKeyboard;
         setIsEditing(false);
-        if (page === null) return setInputValue(String(currentPage));
-        onChange(page);
-    }, [currentPage, inputValue, onChange, totalPages]);
-    return {isEditing, inputRef, inputValue, setInputValue, start: () => setIsEditing(true), cancel, commit};
+        setInputValue(String(currentPage));
+        const page = commit ? normalizePageEdit(inputValue, totalPages) : null;
+        if (page !== null && page !== currentPage) onChange(page);
+    };
+    return {isEditing, inputRef, triggerRef, inputValue, setInputValue, start, finish};
 }

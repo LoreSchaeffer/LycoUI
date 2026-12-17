@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {PiCheckBold, PiCopy} from 'react-icons/pi';
 import {Badge, Code, Table, TableBody, TableCell, TableHead, TableRow} from '@loreschaeffer/lyco-ui';
 
-const spacingSteps = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '12', '14', '16', '20', '24', '32'];
+const spacingSteps = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '12', '14', '16', '20', '24', '32'];
 
 export const SpacingDoc: React.FC = () => {
     return (
@@ -33,14 +33,14 @@ export const SpacingDoc: React.FC = () => {
             <section className="mb-10">
                 <h2 className="mt-12 mb-6">Spacing Utilities</h2>
                 <p className="text-secondary mb-6">
-                    LycoUI provides a set of zero-runtime global utility classes for margins and paddings.
+                    LycoUI provides a set of zero-runtime global utility classes for margins, paddings, and flex/grid gaps, including responsive prefixes (<Badge variant="secondary">sm:</Badge> through <Badge variant="secondary">xxl:</Badge>, e.g. <Badge variant="secondary">md:gap-4</Badge>, <Badge variant="secondary">xxl:p-8</Badge>).
                     The naming convention follows the pattern <Badge variant="secondary">.{'{prefix}'}{'{direction}'}-{'{step}'}</Badge>.
                 </p>
 
                 <ul className="text-secondary mb-6 ml-6">
-                    <li><strong>Prefix:</strong> <Badge variant="secondary">m</Badge> for margin, <Badge variant="secondary">p</Badge> for padding.</li>
+                    <li><strong>Prefix:</strong> <Badge variant="secondary">m</Badge> for margin, <Badge variant="secondary">p</Badge> for padding, or <Badge variant="secondary">gap</Badge> / <Badge variant="secondary">row-gap</Badge> / <Badge variant="secondary">col-gap</Badge> for gaps.</li>
                     <li><strong>Direction:</strong> Specifies the sides to apply the spacing to (see table below).</li>
-                    <li><strong>Step:</strong> A number from <Badge variant="secondary">1</Badge> to <Badge variant="secondary">12</Badge> matching our spacing scale.</li>
+                    <li><strong>Step:</strong> A token key from the spacing scale above (<Badge variant="secondary">0</Badge> through <Badge variant="secondary">32</Badge>, including <Badge variant="secondary">gap-0</Badge> and <Badge variant="secondary">p-0</Badge>).</li>
                 </ul>
 
                 <div className="mb-8">

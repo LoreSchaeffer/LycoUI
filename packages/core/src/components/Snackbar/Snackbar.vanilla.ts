@@ -1,15 +1,11 @@
 import {getContrastColor, getVariantColor} from '../../utils/theme';
 import {createSafeSvg} from '../../utils/safe-content';
-import {durationToMilliseconds, TimedDismiss} from '../../interaction/timed-dismiss';
+import {NOTIFICATION_CLOSE_SVG} from '../../utils/icons';
+import {durationToMilliseconds} from '../../interaction/timed-dismiss';
+import {bindToastPause, nextToastId, ToastStore, type ToastRecord} from '../../interaction/toast-store';
 
-/**
- * SnackbarDurationVanilla.
- */
 export type SnackbarDurationVanilla = 'short' | 'medium' | 'long' | number;
 
-/**
- * VanillaSnackbarOptions.
- */
 export interface VanillaSnackbarOptions {
     message: string | HTMLElement;
     variant?: string;
@@ -19,122 +15,108 @@ export interface VanillaSnackbarOptions {
     isFlat?: boolean;
 }
 
-class LycoSnackbarManager {
-    private stackContainer: HTMLDivElement | null = null;
-    private snackbarCount = 0;
-    private activeSnackbars: Map<string, { el: HTMLDivElement, closeHandler: () => void, dismiss?: TimedDismiss, exitTimerId?: number }> = new Map();
+type ActiveSnackbar = VanillaSnackbarOptions & ToastRecord;
 
-    public destroy(): void {
-        this.activeSnackbars.forEach((data) => {
-            data.dismiss?.destroy();
-            if (data.exitTimerId) window.clearTimeout(data.exitTimerId);
-            data.el.remove();
-        });
-        this.activeSnackbars.clear();
-        if (this.stackContainer) {
-            this.stackContainer.remove();
-            this.stackContainer = null;
-        }
+class LycoSnackbarManager {
+    private stack?: HTMLDivElement;
+    private readonly elements = new Map<string, {element: HTMLElement; releasePause(): void}>();
+    private readonly store = new ToastStore<ActiveSnackbar>();
+    private maximum = 5;
+
+    constructor() {
+        this.store.subscribe(() => this.sync());
     }
 
-    private ensureStackContainer(): HTMLDivElement {
-        if (!this.stackContainer) {
-            this.stackContainer = document.createElement('div');
-            this.stackContainer.className = 'snackbar-stack';
-            this.stackContainer.setAttribute('aria-live', 'polite');
-            document.body.appendChild(this.stackContainer);
-        }
-        return this.stackContainer;
+    public destroy(): void {
+        this.store.destroy();
+    }
+
+    /** Set the maximum number for subsequent snackbars. */
+    public setMaxSnackbars(maximum: number): void {
+        this.maximum = maximum;
     }
 
     public show(options: VanillaSnackbarOptions): string {
-        const stack = this.ensureStackContainer();
-        const id = `snackbar-${++this.snackbarCount}`;
-
-        const snackbar = document.createElement('div');
-        const variant = options.variant || 'secondary';
-        snackbar.className = 'snackbar';
-        snackbar.style.setProperty('--snackbar-color-base', getVariantColor(variant));
-        snackbar.style.setProperty('--snackbar-color-contrast', getContrastColor(variant));
-        if (options.closable) snackbar.classList.add('snackbar-closable');
-        if (options.icon) snackbar.classList.add('has-icon');
-        if (options.isFlat) snackbar.classList.add('snackbar-flat');
-        snackbar.setAttribute('role', 'status');
-        snackbar.id = id;
-
-        if (options.icon) {
-            const iconSpan = document.createElement('span');
-            iconSpan.className = 'snackbar-icon';
-            if (typeof options.icon === 'string') {
-                const safeSvg = createSafeSvg(options.icon);
-                if (safeSvg) {
-                    iconSpan.appendChild(safeSvg);
-                } else {
-                    iconSpan.textContent = options.icon;
-                }
-            } else {
-                iconSpan.appendChild(options.icon);
-            }
-            snackbar.appendChild(iconSpan);
-        }
-
-        const contentDiv = document.createElement('div');
-        contentDiv.className = 'snackbar-content';
-        if (typeof options.message === 'string') {
-            contentDiv.textContent = options.message;
-        } else {
-            contentDiv.appendChild(options.message);
-        }
-        snackbar.appendChild(contentDiv);
-
-        let closeBtn: HTMLButtonElement | null = null;
-        let dismiss: TimedDismiss | undefined;
-        let exitTimerId: number | undefined;
-
-        const closeHandler = () => {
-            const active = this.activeSnackbars.get(id);
-            active?.dismiss?.destroy();
-            dismiss?.destroy();
-            if (closeBtn) closeBtn.removeEventListener('click', closeHandler);
-
-            snackbar.classList.add('is-exiting');
-            exitTimerId = window.setTimeout(() => {
-                snackbar.remove();
-                this.activeSnackbars.delete(id);
-                if (stack.children.length === 0) {
-                    stack.remove();
-                    this.stackContainer = null;
-                }
-            }, 300);
-
-            if (active) active.exitTimerId = exitTimerId;
-        };
-
-        if (options.closable) {
-            closeBtn = document.createElement('button');
-            closeBtn.type = 'button';
-            closeBtn.className = 'snackbar-close';
-            closeBtn.setAttribute('aria-label', 'Close');
-            closeBtn.innerHTML = `
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            `;
-            closeBtn.addEventListener('click', closeHandler);
-            snackbar.appendChild(closeBtn);
-        }
-
-        stack.appendChild(snackbar);
-
-        dismiss = new TimedDismiss(durationToMilliseconds(options.duration), closeHandler);
-        this.activeSnackbars.set(id, {el: snackbar, closeHandler, dismiss});
-        dismiss.start();
-
+        const id = nextToastId('snackbar');
+        this.store.show({...options, id, isExiting: false}, durationToMilliseconds(options.duration), this.maximum);
         return id;
+    }
+
+    public close(id: string): void {
+        this.store.close(id);
+    }
+
+    private getStack(): HTMLDivElement {
+        if (this.stack) return this.stack;
+        const stack = document.createElement('div');
+        stack.className = 'snackbar-stack';
+        stack.setAttribute('role', 'region');
+        stack.setAttribute('aria-label', 'Snackbars');
+        document.body.appendChild(stack);
+        this.stack = stack;
+        return stack;
+    }
+
+    private sync(): void {
+        const items = this.store.getSnapshot();
+        const ids = new Set(items.map(item => item.id));
+        for (const [id, entry] of this.elements) {
+            if (ids.has(id)) continue;
+            entry.releasePause();
+            entry.element.remove();
+            this.elements.delete(id);
+        }
+        for (const item of items) {
+            let entry = this.elements.get(item.id);
+            if (!entry) {
+                const element = this.render(item);
+                this.getStack().appendChild(element);
+                entry = {element, releasePause: bindToastPause(element, paused => this.store.pause(item.id, paused))};
+                this.elements.set(item.id, entry);
+            }
+            entry.element.classList.toggle('is-exiting', item.isExiting);
+        }
+        if (!items.length) {
+            this.stack?.remove();
+            this.stack = undefined;
+        }
+    }
+
+    private render(item: ActiveSnackbar): HTMLElement {
+        const element = document.createElement('div');
+        const variant = item.variant || 'secondary';
+        element.id = item.id;
+        element.className = 'snackbar';
+        element.classList.toggle('snackbar-closable', Boolean(item.closable));
+        element.classList.toggle('snackbar-flat', Boolean(item.isFlat));
+        element.setAttribute('role', 'status');
+        element.style.setProperty('--snackbar-color-base', getVariantColor(variant));
+        element.style.setProperty('--snackbar-color-contrast', getContrastColor(variant));
+
+        if (item.icon) {
+            const icon = document.createElement('span');
+            icon.className = 'snackbar-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.append(typeof item.icon === 'string' ? createSafeSvg(item.icon) ?? item.icon : item.icon);
+            element.appendChild(icon);
+            element.classList.add('has-icon');
+        }
+        const content = document.createElement('div');
+        content.className = 'snackbar-content';
+        content.append(item.message);
+        element.appendChild(content);
+
+        if (item.closable) {
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'snackbar-close';
+            close.setAttribute('aria-label', 'Close');
+            close.innerHTML = NOTIFICATION_CLOSE_SVG;
+            close.addEventListener('click', () => this.close(item.id));
+            element.appendChild(close);
+        }
+        return element;
     }
 }
 
 export const snackbar = new LycoSnackbarManager();
-
-

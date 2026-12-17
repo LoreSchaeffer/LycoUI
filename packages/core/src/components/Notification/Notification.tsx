@@ -124,7 +124,6 @@ export const Notification = forwardRef<HTMLDivElement, NotificationProps>((
                 className
             )}
             role="status"
-            aria-live="polite"
             style={{
                 '--notification-color-base': getVariantColor(variant),
                 ...props.style

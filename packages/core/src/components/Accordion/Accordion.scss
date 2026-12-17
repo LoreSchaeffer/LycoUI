@@ -132,14 +132,20 @@
 .accordion-collapse {
   display: grid;
   grid-template-rows: 0fr;
-  transition: opacity var(--duration-normal) var(--ease-default);
+  transition: grid-template-rows var(--duration-normal) var(--ease-default);
 
-  .accordion-item.is-open & {
+  &[hidden] {
+    display: none;
+  }
+
+  .accordion-item.is-open > &:not([data-accordion-managed]),
+  &.is-expanded {
     grid-template-rows: 1fr;
   }
 }
 
 .accordion-collapse-inner {
+  min-block-size: 0;
   overflow: hidden;
 }
 

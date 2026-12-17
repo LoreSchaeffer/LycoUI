@@ -42,6 +42,7 @@ try {
         const require = createRequire(import.meta.url);
         function verify(mode, core, vanilla) {
             assert.match(renderToStaticMarkup(createElement(core.Button, {type: 'button'}, 'Package consumer')), /<button[^>]*>Package consumer<\\/button>/);
+            assert.match(renderToStaticMarkup(createElement(core.ColorPicker)), /<input[^>]*type="color"/);
             for (const Picker of [core.DatePicker, core.TimePicker, core.DateTimePicker]) {
                 assert.match(renderToStaticMarkup(createElement(Picker)), /<input[^>]*type="text"/);
             }
@@ -50,8 +51,14 @@ try {
             console.log(mode + ' package entries render without a browser');
         }
 
-        verify('ESM', await import('@loreschaeffer/lyco-ui'), await import('@loreschaeffer/lyco-ui/vanilla'));
-        verify('CommonJS', require('@loreschaeffer/lyco-ui'), require('@loreschaeffer/lyco-ui/vanilla'));
+        const startEsm = performance.now();
+        const esm = await import('@loreschaeffer/lyco-ui');
+        console.log('Cold ESM import: ' + Math.round(performance.now() - startEsm) + ' ms');
+        verify('ESM', esm, await import('@loreschaeffer/lyco-ui/vanilla'));
+        const startCommonJs = performance.now();
+        const commonJs = require('@loreschaeffer/lyco-ui');
+        console.log('Cold CommonJS load: ' + Math.round(performance.now() - startCommonJs) + ' ms');
+        verify('CommonJS', commonJs, require('@loreschaeffer/lyco-ui/vanilla'));
         const css = require.resolve('@loreschaeffer/lyco-ui/style.css');
         assert.equal(css, require.resolve('@loreschaeffer/lyco-ui/lyco-ui.css'));
         assert.match(readFileSync(css, 'utf8'), /\\.btn\\b/);

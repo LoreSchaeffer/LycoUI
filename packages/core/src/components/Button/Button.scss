@@ -24,6 +24,8 @@
   justify-content: center;
   position: relative;
   box-sizing: border-box;
+  min-block-size: var(--control-min-target, 0px);
+  min-inline-size: var(--control-min-target, 0px);
   cursor: pointer;
   outline: none;
   text-decoration: none;
@@ -49,8 +51,8 @@
   border-color: transparent;
 
   &:focus {
-    outline: 2px solid var(--btn-focus-color);
-    outline-offset: 2px;
+    outline: var(--control-focus-width, 2px) solid var(--btn-focus-color);
+    outline-offset: var(--control-focus-offset, 2px);
   }
 
   &:focus:not(:focus-visible) {
@@ -91,8 +93,8 @@
     padding: 0;
 
     &.btn-sm {
-      width: var(--spacing-8, 2rem);
-      height: var(--spacing-8, 2rem);
+      width: var(--control-height-sm, 2rem);
+      height: var(--control-height-sm, 2rem);
     }
 
     &:not(.btn-sm):not(.btn-lg) {
@@ -101,8 +103,8 @@
     }
 
     &.btn-lg {
-      width: var(--spacing-12, 3rem);
-      height: var(--spacing-12, 3rem);
+      width: var(--control-height-lg, 3rem);
+      height: var(--control-height-lg, 3rem);
     }
 
     .btn-icon {

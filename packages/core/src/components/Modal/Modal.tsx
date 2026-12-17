@@ -1,9 +1,8 @@
-import React, {useEffect, useImperativeHandle, useRef} from 'react';
+import React, {useCallback, useEffect, useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {openModalLayer} from '../../interaction/modal-layer';
-import {useFocusTrap} from '../../hooks/useFocusTrap';
 import './Modal.scss';
-import {observeModalLabels} from './modal-accessibility';
+import {holdModalBodyClass, observeModalLabels} from './modal-accessibility';
 import {ModalBody, ModalFooter, ModalHeader, ModalTitle} from './ModalRegions';
 export type {ModalBodyProps, ModalFooterProps, ModalHeaderProps, ModalTitleProps} from './ModalRegions';
 
@@ -56,21 +55,29 @@ export const ModalBase = React.forwardRef<HTMLDialogElement, ModalProps>(({
                                                                               closeOnEscape = true
                                                                           }, ref) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
-    useImperativeHandle(ref, () => dialogRef.current as HTMLDialogElement, [isOpen]);
-    useFocusTrap(dialogRef, isOpen);
+    const escape = useRef(() => {});
+    useEffect(() => {
+        escape.current = () => {if (closeOnEscape) onClose();};
+    });
+    const setDialogRef = useCallback((node: HTMLDialogElement | null) => {
+        dialogRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+    }, [ref]);
 
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!isOpen || !dialog) return;
         const previouslyFocusedElement = dialog.ownerDocument.activeElement;
         const releaseLabels = observeModalLabels(dialog);
+        const releaseBodyClass = holdModalBodyClass(dialog.ownerDocument.body);
         return openModalLayer({
             root: dialog,
-            returnFocus: previouslyFocusedElement instanceof HTMLElement ? previouslyFocusedElement : undefined,
-            onOpen: () => document.body.classList.add('modal-open'),
+            returnFocus: previouslyFocusedElement && 'focus' in previouslyFocusedElement ? previouslyFocusedElement as HTMLElement : undefined,
+            onEscape: () => escape.current(),
             onClose: () => {
                 releaseLabels();
-                document.body.classList.remove('modal-open');
+                releaseBodyClass();
             }
         });
     }, [isOpen]);
@@ -97,14 +104,8 @@ export const ModalBase = React.forwardRef<HTMLDialogElement, ModalProps>(({
                 event.preventDefault();
                 if (closeOnEscape) onClose();
             }}
-            onKeyDown={(event) => {
-                if (event.key === 'Escape' && closeOnEscape && typeof event.currentTarget.showModal !== 'function') {
-                    event.preventDefault();
-                    onClose();
-                }
-            }}
             onClick={handleBackdropClick}
-            ref={dialogRef}
+            ref={setDialogRef}
         >
             <div
                 className={`modal-dialog modal-dialog-${size} ${centered ? 'modal-dialog-centered' : ''} ${scrollable ? 'modal-dialog-scrollable' : ''}`}

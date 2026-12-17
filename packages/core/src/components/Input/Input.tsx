@@ -81,7 +81,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         const handleFocus = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
             focus();
             onFocus?.(e);
-        }, [onFocus]);
+        }, [focus, onFocus]);
 
         const handleBlur = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
             blur();
@@ -92,7 +92,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             }
 
             onBlur?.(e);
-        }, [onBlur, validation, validate]);
+        }, [blur, markBlurred, onBlur, validation, validate]);
 
         const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
             syncInputState(e.target.value);
@@ -102,7 +102,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             }
 
             onChange?.(e);
-        }, [onChange, validation, hasBlurred, validate]);
+        }, [syncInputState, onChange, validation, hasBlurred, validate]);
 
         const handleStep = useCallback((e: React.MouseEvent, direction: 1 | -1) => {
             e.preventDefault();
@@ -126,7 +126,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             if (validation === 'auto' && hasBlurred) {
                 validate(input);
             }
-        }, [disabled, loading, readOnly, validation, hasBlurred, validate]);
+        }, [disabled, loading, readOnly, syncInputState, validation, hasBlurred, validate]);
 
         const {state: visualValidation, message: displayMessage} = fieldValidation;
 

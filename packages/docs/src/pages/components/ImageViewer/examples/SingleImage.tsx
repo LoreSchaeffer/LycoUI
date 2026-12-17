@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Button, ImageViewer} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Single Image';
-export const description = 'A basic image viewer displaying a single image. The navigation arrows and thumbnails are automatically hidden.';
+export const description = 'Open an image and use Zoom in, Zoom out or Reset zoom with a pointer or keyboard. Drag the image while zoomed to pan.';
 export const order = 1;
 
 export const vanillaHtml = `
@@ -20,7 +20,7 @@ export const vanillaHtml = `
     </button>
 
     <div class="image-viewer-image-wrapper">
-      <img src="https://picsum.photos/seed/lyco1/800/600" class="image-viewer-image" />
+      <img src="https://picsum.photos/seed/lyco1/800/600" alt="Random placeholder" class="image-viewer-image" />
     </div>
   </div>
 </div>

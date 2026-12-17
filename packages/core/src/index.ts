@@ -1,5 +1,8 @@
 import "./styles/global.scss";
 import "./styles/utilities.scss";
+import "./styles/reduced-motion.scss";
+
+export * from './styles/breakpoints';
 
 export * from "./components/Button";
 export * from "./components/Card";

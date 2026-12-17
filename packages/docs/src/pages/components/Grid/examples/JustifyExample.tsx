@@ -5,21 +5,25 @@ export const description = <p>Use the <code>justify</code> prop to change the ho
 export const order = 4;
 
 export const vanillaHtml = `
-<div class="row row-justify-center mb-4">
-    <div class="col col-4"><div class="col-example">Center aligned</div></div>
-    <div class="col col-4"><div class="col-example">Center aligned</div></div>
+<div class="grid-container">
+  <div class="row row-justify-center mb-4">
+      <div class="col col-4"><div class="col-example">Center aligned</div></div>
+      <div class="col col-4"><div class="col-example">Center aligned</div></div>
+  </div>
 </div>
 `;
 
 export default function JustifyExample() {
     return (
-        <Row justify="center">
-            <Col span={4}>
-                <div className="col-example">Center aligned</div>
-            </Col>
-            <Col span={4}>
-                <div className="col-example">Center aligned</div>
-            </Col>
-        </Row>
+        <div className="grid-container">
+            <Row justify="center">
+                <Col span={4}>
+                    <div className="col-example">Center aligned</div>
+                </Col>
+                <Col span={4}>
+                    <div className="col-example">Center aligned</div>
+                </Col>
+            </Row>
+        </div>
     );
 }

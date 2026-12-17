@@ -6,9 +6,8 @@ export const description = 'A standard horizontal wizard flow showing completed,
 export const order = 1;
 
 export const vanillaHtml = `
-<ol class="stepper stepper-horizontal">
-  <li class="step is-completed">
-    <span class="hidden">Completed: </span>
+<ol class="stepper stepper-horizontal" data-active-step="1">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">1</div>
     </div>
@@ -17,7 +16,7 @@ export const vanillaHtml = `
       <div class="step-description">Enter your details</div>
     </div>
   </li>
-  <li class="step is-active" aria-current="step">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">2</div>
     </div>

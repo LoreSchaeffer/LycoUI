@@ -9,6 +9,8 @@ import type {Orientation} from "../../types/types.ts";
 export interface ButtonGroupProps extends HTMLAttributes<HTMLDivElement> {
     children: ReactNode;
     orientation?: Orientation;
+    /** Stack a horizontal group on small screens. */
+    responsive?: boolean;
 }
 
 /**
@@ -18,6 +20,7 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>((
     {
         children,
         orientation = 'horizontal',
+        responsive = false,
         className,
         ...props
     }, ref) => {
@@ -28,6 +31,7 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>((
             role="group"
             className={clsx(
                 orientation === 'vertical' ? 'btn-group-vertical' : 'btn-group',
+                responsive && orientation === 'horizontal' && 'btn-group-responsive',
                 className
             )}
             {...props}

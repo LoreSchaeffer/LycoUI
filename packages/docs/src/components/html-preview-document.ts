@@ -23,6 +23,7 @@ export function htmlPreviewDocument(markup: string, baseUrl: string, layout: 'ro
             padding: var(--spacing-8);
         }
         #lyco-preview-content > * { min-width: 0; max-width: 100%; }
+        #lyco-preview-content .code-inline { white-space: normal; overflow-wrap: anywhere; }
     </style>
     <script type="importmap">${imports}</script>
 </head>

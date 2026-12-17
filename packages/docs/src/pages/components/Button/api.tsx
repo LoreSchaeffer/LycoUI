@@ -100,6 +100,12 @@ export const buttonGroupPropsData: PropDefinition[] = [
         typeLink: '/docs/types#orientation',
         defaultValue: "'horizontal'",
         description: 'Defines the layout direction and handles internal border-radius collapsing.'
+    },
+    {
+        name: 'responsive',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: <>Stack a horizontal group on small screens. Use <code>.btn-group-responsive</code> with <code>.btn-group</code> in HTML.</>
     }
 ];
 

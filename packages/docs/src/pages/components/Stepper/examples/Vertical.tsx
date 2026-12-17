@@ -6,9 +6,8 @@ export const description = 'A vertical stepper is useful for timelines, sidebars
 export const order = 2;
 
 export const vanillaHtml = `
-<ol class="stepper stepper-vertical">
-  <li class="step is-completed">
-    <span class="hidden">Completed: </span>
+<ol class="stepper stepper-vertical" data-active-step="2">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">1</div>
     </div>
@@ -17,8 +16,7 @@ export const vanillaHtml = `
       <div class="step-description">Account has been created successfully.</div>
     </div>
   </li>
-  <li class="step is-completed">
-    <span class="hidden">Completed: </span>
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">2</div>
     </div>
@@ -27,7 +25,7 @@ export const vanillaHtml = `
       <div class="step-description">Email verified via magic link.</div>
     </div>
   </li>
-  <li class="step is-active" aria-current="step">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">3</div>
     </div>

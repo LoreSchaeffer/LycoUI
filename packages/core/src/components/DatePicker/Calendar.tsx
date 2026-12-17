@@ -1,5 +1,6 @@
 import {forwardRef, type KeyboardEvent, memo, useCallback, useEffect, useMemo, useState} from 'react';
 import {CalendarGrid} from './CalendarGrid.tsx';
+import {PickerIcon} from './PickerIcon';
 import {calendarDay, calendarDays, calendarMonth, calendarWeekdays, moveCalendarFocus} from './calendar-model';
 import {clampDate} from './date-model';
 
@@ -111,9 +112,7 @@ const Calendar = memo(forwardRef<HTMLDivElement, CalendarProps>(function Calenda
                     onClick={onPrevMonth}
                     aria-label="Previous month"
                 >
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="15 18 9 12 15 6"/>
-                    </svg>
+                    <PickerIcon name="previous"/>
                 </button>
                 <span className="datepicker-cal-title" aria-live="polite">{monthYearLabel}</span>
                 <button
@@ -122,9 +121,7 @@ const Calendar = memo(forwardRef<HTMLDivElement, CalendarProps>(function Calenda
                     onClick={onNextMonth}
                     aria-label="Next month"
                 >
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="9 18 15 12 9 6"/>
-                    </svg>
+                    <PickerIcon name="next"/>
                 </button>
             </div>
 

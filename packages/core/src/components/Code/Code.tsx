@@ -1,5 +1,5 @@
 import './Code.scss';
-import type {ChangeEvent, HTMLAttributes, UIEvent} from 'react';
+import type {ChangeEvent, HTMLAttributes} from 'react';
 import {forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import clsx from 'clsx';
 import {CodeToolbar} from './CodeToolbar';
@@ -123,14 +123,6 @@ export const Code = memo(forwardRef<HTMLElement, CodeProps>((
         URL.revokeObjectURL(url);
     }, [currentCode, fileName, internalLang]);
 
-    const handleScroll = useCallback((e: UIEvent<HTMLTextAreaElement>) => {
-        const pre = e.currentTarget.nextElementSibling?.querySelector('pre');
-        if (pre) {
-            pre.scrollTop = e.currentTarget.scrollTop;
-            pre.scrollLeft = e.currentTarget.scrollLeft;
-        }
-    }, []);
-
     const hasHeader = !inline && (showCopy || showDownload || showLanguageSelector);
 
     if (inline) {
@@ -160,7 +152,7 @@ export const Code = memo(forwardRef<HTMLElement, CodeProps>((
             {...props}
         >
             {hasHeader && <CodeToolbar language={internalLang} languages={supportedLanguages} showCopy={showCopy} showDownload={showDownload} showLanguageSelector={showLanguageSelector} copied={isCopied} onLanguageChange={setInternalLang} onCopy={handleCopy} onDownload={handleDownload}/>}
-            <CodeEditor code={currentCode} editable={editable} html={highlightedHtml} status={highlightStatus} onChange={handleChange} onScroll={handleScroll}/>
+            <CodeEditor code={currentCode} editable={editable} html={highlightedHtml} status={highlightStatus} onChange={handleChange}/>
         </div>
     );
 }));

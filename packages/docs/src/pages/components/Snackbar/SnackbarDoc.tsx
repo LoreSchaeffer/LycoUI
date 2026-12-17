@@ -14,9 +14,9 @@ export default function SnackbarDoc() {
         <SnackbarProvider>
             <DocTemplate
                 title="Snackbar"
-                description="A floating, auto-dismissible alert for brief messages."
-                importCode="import { Snackbar } from '@loreschaeffer/lyco-ui';"
-                a11yNotes={`Uses \`role="status"\` (ARIA live region) to announce temporary messages without interrupting the user's workflow.`}
+                description="A floating, auto-dismissible alert for brief messages. Pauses automatically on hover or keyboard focus, enforces a shared stack maximum, and exposes the snackbar manager (show, close, setMaxSnackbars, destroy) in Vanilla JS."
+                importCode="import { SnackbarProvider, useSnackbar } from '@loreschaeffer/lyco-ui';"
+                a11yNotes={`Each toast uses \`role="status"\` so temporary messages announce once without duplicating live-region announcements.`}
                 exampleModules={exampleModules}
                 rawSources={rawSources as Record<string, string>}
                 apiConfig={apiConfig}

@@ -6,9 +6,8 @@ export const description = 'Use the `compact` and `hideNumbers` props for a slee
 export const order = 7;
 
 export const vanillaHtml = `
-<ol class="stepper stepper-horizontal stepper-compact">
-  <li class="step is-completed">
-    <span class="hidden">Completed: </span>
+<ol class="stepper stepper-horizontal stepper-compact" data-active-step="1">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon"></div>
     </div>
@@ -16,7 +15,7 @@ export const vanillaHtml = `
       <div class="step-title">Cart</div>
     </div>
   </li>
-  <li class="step is-active" aria-current="step">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon"></div>
     </div>

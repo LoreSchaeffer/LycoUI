@@ -8,15 +8,16 @@ $breakpoints: (
         'xxl': 1536px // Large displays
 );
 
-@mixin respond-to($breakpoint) {
-  @if map.has-key($breakpoints, $breakpoint) {
-    $value: map.get($breakpoints, $breakpoint);
+@function width($breakpoint) {
+  @if not map.has-key($breakpoints, $breakpoint) {
+    @error "Unknown breakpoint #{$breakpoint}. Available breakpoints: #{map.keys($breakpoints)}.";
+  }
 
-    @media screen and (min-width: $value) {
-      @content;
-    }
-  } @else {
-    @error "Unfortunately, no value could be retrieved from `#{$breakpoint}`. "
-         + "Available breakpoints are: #{map.keys($breakpoints)}.";
+  @return map.get($breakpoints, $breakpoint);
+}
+
+@mixin respond-to($breakpoint) {
+  @media screen and (min-width: width($breakpoint)) {
+    @content;
   }
 }

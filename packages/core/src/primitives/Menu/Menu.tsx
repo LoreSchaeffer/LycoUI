@@ -16,7 +16,8 @@ export function Menu({open, defaultOpen = false, onOpenChange, trigger, children
   const menuId = `lyco-menu-${useId().replace(/:/g, '')}`;
   useEffect(() => {
     if (!isOpen || !rootRef.current) return;
-    return createDismissableLayer({contains: (target) => rootRef.current?.contains(target) ?? false, onDismiss: () => setOpen(false)});
+    return createDismissableLayer({owner: rootRef.current.ownerDocument,
+      contains: (target) => rootRef.current?.contains(target) ?? false, onDismiss: () => setOpen(false)});
   }, [isOpen, setOpen]);
   return <div ref={rootRef} className="menu">
     {React.cloneElement(trigger, {'aria-expanded': isOpen, 'aria-controls': menuId, onClick: () => setOpen(!isOpen)})}

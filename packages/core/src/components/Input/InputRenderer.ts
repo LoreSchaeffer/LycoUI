@@ -46,8 +46,8 @@ export class NativeFieldValidation {
     private readonly wrapper: HTMLElement;
     private readonly container: HTMLElement;
     private readonly className: string;
-    private readonly originalDescription: string | null;
-    private readonly originalInvalid: string | null;
+    private savedInvalid?: string | null;
+    private linkedDescription?: {original: string | null; combined: string};
     private hasBlurred = false;
     private message?: HTMLDivElement;
 
@@ -61,8 +61,6 @@ export class NativeFieldValidation {
         this.wrapper = wrapper;
         this.container = container;
         this.className = className;
-        this.originalDescription = field.getAttribute('aria-describedby');
-        this.originalInvalid = field.getAttribute('aria-invalid');
         this.render();
     }
 
@@ -92,27 +90,72 @@ export class NativeFieldValidation {
 
         this.container.classList.toggle('is-valid', result.state === 'valid');
         this.container.classList.toggle('is-invalid', result.state === 'invalid');
-        setAttribute(field, 'aria-invalid', result.state === 'invalid' ? 'true' : this.originalInvalid);
+        this.setInvalid(result.state === 'invalid');
         if (!result.message) {
-            this.message?.remove();
-            this.message = undefined;
-            setAttribute(field, 'aria-describedby', this.originalDescription);
+            this.clearMessage();
             return;
         }
 
-        const message = this.message ?? field.ownerDocument.createElement('div');
-        message.id = `${ensureFieldId(field)}-message`;
+        const message = this.message ?? this.createMessage();
         message.className = result.state ? `${this.className} ${this.className}-${result.state}` : this.className;
         message.setAttribute('role', result.state === 'invalid' ? 'alert' : 'status');
         message.textContent = result.message;
         if (!this.message) this.wrapper.append(message);
         this.message = message;
-        setAttribute(field, 'aria-describedby', fieldDescription(this.originalDescription, message.id));
+        this.linkMessage(message.id);
+    }
+
+    private setInvalid(invalid: boolean): void {
+        const current = this.field.getAttribute('aria-invalid');
+        if (invalid) {
+            if (this.savedInvalid === undefined || current !== 'true') this.savedInvalid = current;
+            this.field.setAttribute('aria-invalid', 'true');
+        } else if (this.savedInvalid !== undefined) {
+            if (current === 'true') setAttribute(this.field, 'aria-invalid', this.savedInvalid);
+            this.savedInvalid = undefined;
+        }
+    }
+
+    private createMessage(): HTMLDivElement {
+        const {field} = this;
+        const message = field.ownerDocument.createElement('div');
+        const base = `${ensureFieldId(field)}-message`;
+        const referencedIds: readonly string[] = field.getAttribute('aria-describedby')?.match(/\S+/g) ?? [];
+        let id = base;
+        let suffix = 0;
+        while (field.ownerDocument.getElementById(id) || referencedIds.includes(id)) id = `${base}-${++suffix}`;
+        message.id = id;
+        return message;
+    }
+
+    private linkMessage(id: string): void {
+        const current = this.field.getAttribute('aria-describedby');
+        if (current === this.linkedDescription?.combined) return;
+        if (current?.match(/\S+/g)?.includes(id)) {
+            this.linkedDescription = undefined;
+            return;
+        }
+        const combined = fieldDescription(current, id) ?? id;
+        this.linkedDescription = {original: current, combined};
+        this.field.setAttribute('aria-describedby', combined);
+    }
+
+    private clearMessage(): void {
+        if (!this.message) return;
+        const current = this.field.getAttribute('aria-describedby');
+        const ids: readonly string[] = current?.match(/\S+/g) ?? [];
+        if (this.linkedDescription && current === this.linkedDescription.combined) {
+            setAttribute(this.field, 'aria-describedby', this.linkedDescription.original);
+        } else if (ids.includes(this.message.id)) {
+            setAttribute(this.field, 'aria-describedby', ids.filter(id => id !== this.message?.id).join(' ') || null);
+        }
+        this.message.remove();
+        this.message = undefined;
+        this.linkedDescription = undefined;
     }
 
     destroy(): void {
-        this.message?.remove();
-        setAttribute(this.field, 'aria-describedby', this.originalDescription);
-        setAttribute(this.field, 'aria-invalid', this.originalInvalid);
+        this.clearMessage();
+        this.setInvalid(false);
     }
 }

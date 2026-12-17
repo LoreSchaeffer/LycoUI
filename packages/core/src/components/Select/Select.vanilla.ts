@@ -4,6 +4,8 @@ import {getVariantColor} from '../../utils/theme';
 import {BaseController} from '../../vanilla/BaseController';
 import {controllerRegistry} from '../../vanilla/controller-registry';
 import {elementsInRoot} from '../../vanilla/scoped-dom';
+import {createDismissableLayer} from '../../interaction/dismissable-layer';
+import {floatingPortalHost, watchFloatingPosition} from '../../interaction/floating-position';
 import {
     filterSelectOptions, findSelectableOption, isSelectableOption, resolveSelectDraft, selectOptionLabel,
     SELECT_CHEVRON_POINTS, type SelectModelOption, type SelectValidator,
@@ -113,6 +115,8 @@ export class LycoSelectController extends BaseController {
     private draft: string | null = null;
     private focusedIndex = -1;
     private openState = false;
+    private stopPosition?: () => void;
+    private releaseLayer?: () => void;
 
     constructor(nativeSelect: HTMLSelectElement) {
         super();
@@ -253,10 +257,6 @@ export class LycoSelectController extends BaseController {
             resetTimers.add(timer);
         }, true);
         this.addCleanup(() => resetTimers.forEach(timer => clearTimeout(timer)));
-        this.listen(this.document, 'mousedown', event => {
-            const target = event.target as Node;
-            if (this.openState && !this.container.contains(target) && !this.dropdown.contains(target)) this.finishEditing();
-        });
         this.listen(this.control, 'keydown', event => this.handleKey(event as KeyboardEvent));
         this.listen(this.trigger, 'click', () => {
             if (this.input) {
@@ -361,20 +361,30 @@ export class LycoSelectController extends BaseController {
         this.container.classList.add('is-open');
         this.control.setAttribute('aria-expanded', 'true');
         this.control.setAttribute('aria-controls', this.dropdown.id);
-        const rect = this.container.getBoundingClientRect();
-        const view = this.document.defaultView;
-        Object.assign(this.dropdown.style, {
-            top: `${rect.bottom + (view?.scrollY ?? 0) + 8}px`,
-            left: `${rect.left + (view?.scrollX ?? 0)}px`,
-            width: `${rect.width}px`,
-        });
-        this.document.body.append(this.dropdown);
+        floatingPortalHost(this.container).append(this.dropdown);
         this.renderOptions();
+        this.stopPosition = watchFloatingPosition(this.dropdown, this.container, {
+            placement: 'bottom', align: 'start', gap: 8, matchAnchorWidth: true, maxHeight: 250,
+        });
+        this.releaseLayer = createDismissableLayer({
+            owner: this.document,
+            contains: target => this.container.contains(target) || this.dropdown.contains(target),
+            onDismiss: reason => {
+                if (reason === 'escape') {
+                    this.close();
+                    this.syncFromNative();
+                } else this.finishEditing();
+            },
+        });
         const selected = this.visibleOptions.findIndex(option => option.element.selected);
         this.setFocus(findSelectableOption(this.visibleOptions, selected, direction, true));
     }
 
     private close(): void {
+        this.stopPosition?.();
+        this.releaseLayer?.();
+        this.stopPosition = undefined;
+        this.releaseLayer = undefined;
         this.openState = false;
         this.container.classList.remove('is-open');
         this.control.setAttribute('aria-expanded', 'false');
@@ -509,8 +519,8 @@ export class LycoSelectController extends BaseController {
     }
 
     public override destroy(): void {
+        this.close();
         super.destroy();
-        this.dropdown.remove();
         this.container.remove();
         delete this.nativeSelect.dataset.lycoInitialized;
     }

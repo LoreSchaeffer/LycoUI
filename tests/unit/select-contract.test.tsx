@@ -1,5 +1,6 @@
 import {act, useState} from 'react';
-import {createRoot} from 'react-dom/client';
+import {createRoot, hydrateRoot} from 'react-dom/client';
+import {renderToString} from 'react-dom/server';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {Select} from '../../packages/core/src/components/Select/Select';
 import {initLycoSelects} from '../../packages/core/src/components/Select/Select.vanilla';
@@ -68,6 +69,27 @@ describe('Select component contracts', () => {
         expect(input.getAttribute('aria-label')).toBe('Project');
         expect(input.getAttribute('aria-describedby')).toBe('hint');
         expect(document.getElementById(input.getAttribute('aria-activedescendant') ?? '')?.textContent).toBe('First');
+    });
+
+    it('hydrates unique IDs and can add or remove an explicit ID after hydration', async () => {
+        const examples = (id?: string) => <><Select id={id} searchable options={options}/><Select searchable options={options}/></>;
+        fixture.innerHTML = renderToString(examples());
+        const [first, second] = Array.from(fixture.querySelectorAll('input'));
+        const generatedId = first.id;
+        expect(generatedId).toBeTruthy();
+        expect(second.id).not.toBe(generatedId);
+        const hydrationError = vi.fn();
+
+        await act(() => { root = hydrateRoot(fixture, examples(), {onRecoverableError: hydrationError}); });
+        expect(hydrationError).not.toHaveBeenCalled();
+        expect(fixture.querySelector('input')).toBe(first);
+        await act(() => root?.render(examples('explicit-select')));
+        expect(first.id).toBe('explicit-select');
+        await act(() => press(first, 'ArrowDown'));
+        expect(document.getElementById(first.getAttribute('aria-controls') ?? '')?.getAttribute('role')).toBe('listbox');
+        await act(() => root?.render(examples()));
+        expect(first.id).toBe(generatedId);
+        expect(document.getElementById(first.getAttribute('aria-controls') ?? '')?.getAttribute('role')).toBe('listbox');
     });
 
     it('cancels edited text on Escape and commits it on Tab in React', async () => {

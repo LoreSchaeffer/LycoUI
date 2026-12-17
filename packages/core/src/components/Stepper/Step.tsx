@@ -70,7 +70,7 @@ export const Step = forwardRef<HTMLLIElement, StepProps>(
                 {...props}
             >
                 {/* Visually hidden text for screen readers when completed */}
-                {isCompleted && <span className="hidden">Completed: </span>}
+                {isCompleted && <span className="visually-hidden">Completed: </span>}
 
                 <div className="step-header">
                     <div className="step-icon">

@@ -129,8 +129,39 @@ const notificationOptionsProps: PropDefinition[] = [
     },
 ];
 
+const vanillaNotificationApi: PropDefinition[] = [
+    {
+        name: 'show',
+        type: '(options: VanillaNotificationOptions) => string',
+        description: 'Displays a notification in HTML/JS and returns its unique ID.'
+    },
+    {
+        name: 'close',
+        type: '(id: string) => void',
+        description: 'Closes an active notification by ID.'
+    },
+    {
+        name: 'setPosition',
+        type: '(position: NotificationPosition) => void',
+        defaultValue: "'bottom-right'",
+        description: 'Sets the corner position for subsequent notifications.'
+    },
+    {
+        name: 'setMaxNotifications',
+        type: '(maximum: number) => void',
+        defaultValue: '5',
+        description: 'Sets the maximum number of simultaneous notifications (oldest evicted first).'
+    },
+    {
+        name: 'destroy',
+        type: '() => void',
+        description: 'Clears all active notifications and timers.'
+    }
+];
+
 export const apiConfig = [
     {name: 'Notification', data: notificationProps},
     {name: 'NotificationProvider', data: providerProps},
     {name: 'useNotification (NotificationOptions)', data: notificationOptionsProps},
+    {name: 'Vanilla Manager (notification)', data: vanillaNotificationApi},
 ];

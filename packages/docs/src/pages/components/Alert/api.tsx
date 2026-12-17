@@ -28,9 +28,10 @@ export const alertProps: PropDefinition[] = [
     },
     {
         name: 'onClose',
-        type: '() => void',
+        type: '(reason: AlertCloseReason) => void',
+        typeLink: '/docs/types#alert-close-reason',
         defaultValue: 'undefined',
-        description: 'Callback fired when the alert is closed (either manually or after the duration).',
+        description: "Callback fired when the alert is closed ('dismiss' or 'timeout'). In HTML, listen for the lyco:alert-close event (event.detail.reason).",
     }
 ];
 

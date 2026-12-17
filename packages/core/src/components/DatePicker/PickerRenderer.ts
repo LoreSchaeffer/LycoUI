@@ -1,6 +1,7 @@
 import {observePickerViewport, pickerCompactQuery, supportsNativePickerInput, type NativePickerType} from './picker-mode';
 import {getPickerPopoverStyles, observePickerPopoverPosition} from './picker-popover-position';
 import {centerPickerTimeSelections, focusPickerContents, isPickerFocusShortcut, isPickerTabBoundary} from './picker-popover-focus';
+import {createPickerIcon} from './picker-markup';
 
 let nextPopoverId = 0;
 
@@ -45,10 +46,9 @@ export function createPickerShell(input: HTMLInputElement, kind: 'date' | 'time'
   const icon = doc.createElement('span');
   icon.className = 'datepicker-icon';
   icon.setAttribute('aria-hidden', 'true');
-  const chevron = doc.createElement('span');
-  chevron.className = 'datepicker-chevron';
-  chevron.setAttribute('aria-hidden', 'true');
-  chevron.textContent = '⌄';
+  icon.append(createPickerIcon(doc, kind));
+  const chevron = createPickerIcon(doc, 'chevron');
+  chevron.classList.add('datepicker-chevron');
   const popover = doc.createElement('div');
   popover.className = kind === 'datetime' ? 'datepicker-popover datepicker-popover-datetime' : 'datepicker-popover';
   const idBase = input.id && !/\s/.test(input.id) ? input.id : `${kind}-picker`;

@@ -1,6 +1,16 @@
 import {controllerRegistry} from '../../vanilla/controller-registry';
 import {elementsInRoot, preserveDomAttributes} from '../../vanilla/scoped-dom';
 import {getRangeState, listenForRangeReset} from './range-value';
+import {createRangeTooltipFormatter, type RangeTooltipFormat} from './range-format';
+
+function readRangeTooltipFormat(input: HTMLInputElement): RangeTooltipFormat | undefined {
+    const {tooltipFormat: style, tooltipLocale, tooltipCurrency, tooltipUnit} = input.dataset;
+    const locale = tooltipLocale || undefined;
+    if (style === 'decimal' || style === 'percent') return {style, locale};
+    if (style === 'currency' && tooltipCurrency) return {style, currency: tooltipCurrency, locale};
+    if (style === 'unit' && tooltipUnit) return {style, unit: tooltipUnit, locale};
+    return undefined;
+}
 
 export function initLycoRanges(root: ParentNode = document): void {
     const nativeRanges = elementsInRoot<HTMLInputElement>(root, 'input[type="range"].range-custom');
@@ -20,12 +30,14 @@ class LycoRangeController {
     private readonly _onInput: () => void;
     private readonly removeResetListener: () => void;
     private readonly restoreAttributes: () => void;
+    private readonly formatTooltip: (value: number) => string;
 
     constructor(nativeInput: HTMLInputElement) {
         this.nativeInput = nativeInput;
         this.customContainer = nativeInput.ownerDocument.createElement('div');
         this.restoreAttributes = preserveDomAttributes(nativeInput, ['class', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow']);
         this._onInput = () => this.sync();
+        this.formatTooltip = createRangeTooltipFormatter(readRangeTooltipFormat(nativeInput));
 
         this.buildUI();
         this.bindEvents();
@@ -83,16 +95,12 @@ class LycoRangeController {
         this.nativeInput.setAttribute('aria-valuemin', min.toString());
         this.nativeInput.setAttribute('aria-valuemax', max.toString());
 
-        let displayValue: string | number = value;
-
-        const formatterName = this.nativeInput.getAttribute('data-tooltip-format');
-        const formatter = formatterName ? this.nativeInput.ownerDocument.defaultView?.lycoFormatters?.[formatterName] : undefined;
-        if (typeof formatter === 'function') {
-            displayValue = formatter(value);
-        }
-
-        const displayString = String(displayValue);
         if (this.tooltipValue) {
+            const formatterName = this.nativeInput.dataset.tooltipFormat;
+            const formatters = this.nativeInput.ownerDocument.defaultView?.lycoFormatters;
+            const formatter = formatterName && formatters && Object.prototype.hasOwnProperty.call(formatters, formatterName)
+                ? formatters[formatterName] : undefined;
+            const displayString = String((typeof formatter === 'function' ? formatter : this.formatTooltip)(value));
             this.tooltipValue.textContent = displayString;
             this.customContainer.style.setProperty('--char-count', displayString.length.toString());
         }

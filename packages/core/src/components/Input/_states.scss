@@ -1,10 +1,11 @@
 .input {
+  --_input-focus-spread: calc(1px + var(--control-focus-width, 2px));
   // ==========================================================================
   // FOCUS STATE
   // ==========================================================================
   &.is-focused {
     border-color: var(--input-color-base);
-    box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 3px var(--input-color-base);
+    box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 var(--_input-focus-spread) var(--input-color-base);
     --input-border-internal: var(--input-color-base);
   }
 
@@ -58,7 +59,7 @@
     --input-color-base: var(--color-success);
 
     &.is-focused {
-      box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 3px var(--color-success);
+      box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 var(--_input-focus-spread) var(--color-success);
     }
   }
 
@@ -67,7 +68,7 @@
     --input-color-base: var(--color-danger);
 
     &.is-focused {
-      box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 3px var(--color-danger);
+      box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 var(--_input-focus-spread) var(--color-danger);
     }
   }
 
@@ -87,7 +88,7 @@
     &.is-focused {
     background-color: var(--neutral-950);
       border-color: var(--input-color-base);
-    box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 3px var(--input-color-base);
+    box-shadow: 0 0 0 1px var(--neutral-950), 0 0 0 var(--_input-focus-spread) var(--input-color-base);
     }
   }
 
@@ -95,7 +96,7 @@
   // SIZES
   // ==========================================================================
   &-sm {
-    --input-height: var(--spacing-8, 2rem);
+    --input-height: var(--control-height-sm, 2rem);
     --input-padding-x: var(--spacing-2);
     --input-font-size: var(--text-caption);
     --input-icon-size: var(--spacing-4, 1rem);
@@ -112,7 +113,7 @@
   }
 
   &-lg {
-    --input-height: var(--spacing-12, 3rem);
+    --input-height: var(--control-height-lg, 3rem);
     --input-padding-x: var(--spacing-4);
     --input-font-size: var(--font-size-base);
     --input-icon-size: var(--spacing-6, 1.5rem);

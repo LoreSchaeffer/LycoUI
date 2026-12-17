@@ -53,7 +53,7 @@
     // Spans from the right of the current icon to the left of the next
     &::after {
       top: calc(1rem - 1px); // 1rem is half of 2rem icon
-      left: calc(2rem + var(--spacing-2));
+      inset-inline-start: calc(2rem + var(--spacing-2));
       width: calc(100% - 2rem - var(--spacing-4));
       height: 2px;
     }
@@ -72,9 +72,24 @@
 
     &::after {
       top: 2rem; // Below the icon
-      left: calc(1rem - 1px); // Center of 2rem icon
+      inset-inline-start: calc(1rem - 1px); // Center of 2rem icon
       bottom: 0; // Spans to the bottom of the item (touching next item)
       width: 2px;
+    }
+  }
+
+  .timeline-vertical.timeline-end & {
+    flex-direction: row-reverse;
+    text-align: end;
+
+    &::after {
+      inset-inline-start: auto;
+      inset-inline-end: calc(1rem - 1px);
+    }
+
+    .timeline-content {
+      margin-inline-start: 0;
+      margin-inline-end: var(--spacing-4);
     }
   }
 
@@ -86,21 +101,21 @@
     &:nth-child(odd) {
       align-self: flex-start;
       flex-direction: row-reverse;
-      text-align: right;
+      text-align: end;
 
       &::after {
-        left: 100%;
-        margin-left: -1px; // Center 2px line on the right edge
+        inset-inline-start: 100%;
+        margin-inline-start: -1px;
       }
 
       .timeline-icon-wrapper {
         // Move right by half its width (1rem) so its center is exactly on the container edge
-        transform: translateX(50%);
+        margin-inline-end: -1rem;
       }
 
       .timeline-content {
-        margin-left: 0;
-        margin-right: var(--spacing-4);
+        margin-inline-start: 0;
+        margin-inline-end: var(--spacing-4);
       }
     }
 
@@ -109,17 +124,17 @@
       align-self: flex-end;
 
       &::after {
-        left: 0;
-        margin-left: -1px; // Center 2px line on the left edge
+        inset-inline-start: 0;
+        margin-inline-start: -1px;
       }
 
       .timeline-icon-wrapper {
         // Move left by half its width (1rem) so its center is exactly on the container edge
-        transform: translateX(-50%);
+        margin-inline-start: -1rem;
       }
 
       .timeline-content {
-        margin-left: var(--spacing-4);
+        margin-inline-start: var(--spacing-4);
       }
     }
   }
@@ -173,7 +188,7 @@
 
   .timeline-vertical & {
     margin-top: 0;
-    margin-left: var(--spacing-4);
+    margin-inline-start: var(--spacing-4);
     flex: 1;
   }
 }

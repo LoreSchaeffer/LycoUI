@@ -2,6 +2,7 @@ import './ProgressBar.scss';
 import React, {forwardRef, memo} from 'react';
 import clsx from 'clsx';
 import type {FullVariant, SizeVariant} from '../../types/types';
+import {normalizeProgress} from './progress-model';
 
 /**
  * ProgressBarProps.
@@ -33,7 +34,7 @@ export const ProgressBar = memo(forwardRef<HTMLDivElement, ProgressBarProps>(
         },
         ref
     ) => {
-        const percent = Math.max(0, Math.min(100, (Number(value) / Number(max)) * 100));
+        const progress = normalizeProgress(value, max);
 
         return (
             <div
@@ -43,17 +44,17 @@ export const ProgressBar = memo(forwardRef<HTMLDivElement, ProgressBarProps>(
                     `progress-${size}`,
                     className
                 )}
-                role="progressbar"
-                aria-valuenow={value}
-                aria-valuemin={0}
-                aria-valuemax={max}
                 ref={ref}
                 style={style}
                 {...props}
+                role="progressbar"
+                aria-valuenow={progress.value}
+                aria-valuemin={0}
+                aria-valuemax={progress.max}
             >
                 <div
                     className="progress-bar"
-                    style={{transform: `scaleX(${percent / 100})`}}
+                    style={{transform: `scaleX(${progress.fraction})`}}
                 />
             </div>
         );

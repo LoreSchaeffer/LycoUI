@@ -49,6 +49,11 @@ export const rangeProps: PropDefinition[] = [
         description: 'A function to format the value displayed in the droplet tooltip.',
     },
     {
+        name: 'tooltipFormat',
+        type: 'RangeTooltipFormat',
+        description: 'Localizes the tooltip as a decimal, percent, currency, or unit. In HTML, set data-tooltip-format and optionally data-tooltip-locale, data-tooltip-currency, or data-tooltip-unit. A custom formatter takes precedence.',
+    },
+    {
         name: 'showTooltip',
         type: 'boolean',
         defaultValue: 'true',

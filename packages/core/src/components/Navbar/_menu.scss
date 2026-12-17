@@ -100,46 +100,7 @@
   }
 }
 
-// Generate Expand Modifiers for responsive layouts
-@each $bp-name, $bp-value in $breakpoints {
-  .navbar-expand-#{$bp-name} {
-    @include respond-to($bp-name) {
-      .navbar-toggle {
-        display: none;
-      }
-
-      .navbar-collapse {
-        display: flex !important;
-        flex-basis: auto;
-        grid-template-rows: 1fr; // Override grid animation
-      }
-
-      .navbar-collapse-inner {
-        overflow: visible;
-        flex-direction: row;
-        align-items: center;
-      }
-
-      .navbar-nav {
-        flex-direction: row;
-        align-items: center;
-        gap: var(--navbar-gap, var(--spacing-4));
-        padding-top: 0;
-        padding-bottom: 0;
-        width: auto;
-      }
-
-      .navbar-link {
-        padding: var(--spacing-2) var(--spacing-3);
-      }
-
-      @include navbar-desktop-dropdown;
-    }
-  }
-}
-
-// Always expanded
-.navbar-expand-always {
+@mixin expanded-navbar {
   .navbar-toggle {
     display: none;
   }
@@ -154,21 +115,72 @@
     overflow: visible;
     flex-direction: row;
     align-items: center;
+    flex-wrap: wrap;
+    row-gap: var(--spacing-1);
   }
 
   .navbar-nav {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--navbar-gap, var(--spacing-4));
     padding-top: 0;
     padding-bottom: 0;
     width: auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .navbar-link {
     padding: var(--spacing-2) var(--spacing-3);
   }
 
+  :is(.navbar-centered > .navbar-container, .navbar-container:has(> .navbar-brand-centered)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%) minmax(0, 1fr);
+    gap: var(--spacing-2);
+
+    > .navbar-brand-centered {
+      position: static;
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: center;
+      transform: none;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+
+    > .navbar-collapse,
+    > .navbar-collapse > .navbar-collapse-inner {
+      display: contents !important;
+    }
+
+    .navbar-nav {
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0;
+      gap: var(--spacing-1) var(--spacing-2);
+
+      &-align-end {
+        grid-column: 3;
+        justify-content: flex-end;
+      }
+    }
+  }
+
   @include navbar-desktop-dropdown;
+}
+
+@each $bp-name, $bp-value in $breakpoints {
+  .navbar-expand-#{$bp-name} {
+    @include respond-to($bp-name) {
+      @include expanded-navbar;
+    }
+  }
+}
+
+.navbar-expand-always {
+  @include expanded-navbar;
 }
 

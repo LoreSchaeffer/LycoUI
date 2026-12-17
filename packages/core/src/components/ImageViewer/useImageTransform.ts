@@ -1,26 +1,32 @@
-import {useCallback, useRef, useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
+import {initialTransform, type ZoomAction} from './gallery-model';
+import {ImageTransformController} from './image-transform';
 
-export function useImageTransform() {
-    const [scale, setScale] = useState(1);
-    const [position, setPosition] = useState({x: 0, y: 0});
-    const [isDragging, setIsDragging] = useState(false);
-    const dragStart = useRef({x: 0, y: 0});
-    const reset = useCallback(() => { setScale(1); setPosition({x: 0, y: 0}); }, []);
-    const wheel = useCallback((event: React.WheelEvent) => {
-        setScale(current => {
-            const next = Math.max(0.5, Math.min(4, current + (event.deltaY < 0 ? 0.1 : -0.1)));
-            if (next <= 1) setPosition({x: 0, y: 0});
-            return next;
+export function useImageTransform(open: boolean) {
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const controllerRef = useRef<ImageTransformController>(undefined);
+    const [transform, setTransform] = useState(initialTransform);
+    const [dragging, setDragging] = useState(false);
+    useLayoutEffect(() => {
+        if (!open || !wrapperRef.current) return;
+        const controller = new ImageTransformController(wrapperRef.current, (value, isDragging) => {
+            setTransform(value);
+            setDragging(isDragging);
         });
-    }, []);
-    const start = useCallback((event: React.MouseEvent) => {
-        if (scale <= 1) return;
-        setIsDragging(true);
-        dragStart.current = {x: event.clientX - position.x, y: event.clientY - position.y};
-    }, [position, scale]);
-    const move = useCallback((event: React.MouseEvent) => {
-        if (!isDragging) return;
-        setPosition({x: event.clientX - dragStart.current.x, y: event.clientY - dragStart.current.y});
-    }, [isDragging]);
-    return {scale, position, isDragging, reset, wheel, start, move, end: () => setIsDragging(false)};
+        controllerRef.current = controller;
+        setTransform(initialTransform);
+        setDragging(false);
+        return () => {
+            controller.destroy();
+            controllerRef.current = undefined;
+        };
+    }, [open]);
+
+    return {
+        wrapperRef,
+        value: transform,
+        dragging,
+        reset: () => controllerRef.current?.reset(),
+        zoom: (action: ZoomAction) => controllerRef.current?.zoom(action),
+    };
 }

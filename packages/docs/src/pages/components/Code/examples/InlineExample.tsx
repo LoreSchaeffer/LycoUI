@@ -5,7 +5,7 @@ export const description = <p>Setting <code>inline</code> to true renders the co
 export const order = 1;
 
 export const vanillaHtml = `
-<p>Here is an example of <code class="code-inline">inline code</code> within a sentence.</p>
+<p>To install the dependencies, run <code class="code-inline">npm install @loreschaeffer/lyco-ui</code> in your terminal.</p>
 `;
 
 export default function InlineExample() {

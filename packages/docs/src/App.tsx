@@ -4,19 +4,25 @@ import {BrowserRouter, Navigate, NavLink, Route, Routes, useLocation} from 'reac
 import clsx from "clsx";
 import {PiBookBold, PiBookOpenBold} from "react-icons/pi";
 import {docsNavigation, flattenedRoutes} from "./routes/auto-discovery.ts";
-import {Navbar, NotificationProvider, Sidebar} from '@loreschaeffer/lyco-ui';
+import {breakpoints, Navbar, NotificationProvider, Sidebar} from '@loreschaeffer/lyco-ui';
 
 const RouterSidebarLink = Sidebar.Link as unknown as React.FC<React.ComponentProps<typeof Sidebar.Link> & { to: string }>;
+const desktopQuery = `screen and (min-width: ${breakpoints.md})`;
 
 const DocsLayout: React.FC = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
-    const [isMobile, setIsMobile] = useState<boolean>(window.innerWidth < 768);
+    const [isMobile, setIsMobile] = useState(() => !window.matchMedia(desktopQuery).matches);
     const location = useLocation();
 
     useEffect(() => {
-        const handleResize = () => setIsMobile(window.innerWidth < 768);
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
+        const desktop = window.matchMedia(desktopQuery);
+        const onChange = () => setIsMobile(!desktop.matches);
+        if (desktop.addEventListener) {
+            desktop.addEventListener('change', onChange);
+            return () => desktop.removeEventListener('change', onChange);
+        }
+        desktop.addListener(onChange);
+        return () => desktop.removeListener(onChange);
     }, []);
 
     useEffect(() => {

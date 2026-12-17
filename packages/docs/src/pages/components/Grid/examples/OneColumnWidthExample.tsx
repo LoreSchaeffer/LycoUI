@@ -5,25 +5,29 @@ export const description = <p>Auto-layout for flexbox grid columns also means yo
 export const order = 1;
 
 export const vanillaHtml = `
-<div class="row">
-    <div class="col"><div class="col-example">Auto-layout</div></div>
-    <div class="col col-6"><div class="col-example">col-6</div></div>
-    <div class="col"><div class="col-example">Auto-layout</div></div>
+<div class="grid-container">
+  <div class="row">
+      <div class="col"><div class="col-example">Auto-layout</div></div>
+      <div class="col col-6"><div class="col-example">col-6</div></div>
+      <div class="col"><div class="col-example">Auto-layout</div></div>
+  </div>
 </div>
 `;
 
 export default function OneColumnWidthExample() {
     return (
-        <Row>
-            <Col>
-                <div className={'col-example'}>1 of 3</div>
-            </Col>
-            <Col span={6}>
-                <div className={'col-example'}>2 of 3 (wider)</div>
-            </Col>
-            <Col>
-                <div className={'col-example'}>3 of 3</div>
-            </Col>
-        </Row>
+        <div className="grid-container">
+            <Row>
+                <Col>
+                    <div className={'col-example'}>1 of 3</div>
+                </Col>
+                <Col span={6}>
+                    <div className={'col-example'}>2 of 3 (wider)</div>
+                </Col>
+                <Col>
+                    <div className={'col-example'}>3 of 3</div>
+                </Col>
+            </Row>
+        </div>
     );
 }

@@ -1,0 +1,27 @@
+@use "tokens/motion";
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    @each $name, $duration in motion.$duration-steps {
+      --duration-#{$name}: 0ms;
+    }
+  }
+
+  .spinner.spinner-classic,
+  .spinner.spinner-growing,
+  .notification,
+  .snackbar,
+  .image-viewer .image-viewer-stage,
+  .image-viewer .image-viewer-image-wrapper {
+    animation: none;
+  }
+
+  .image-viewer .image-viewer-image-wrapper,
+  .image-viewer .image-viewer-image {
+    transition: none;
+  }
+
+  .carousel .carousel-track {
+    scroll-behavior: auto;
+  }
+}

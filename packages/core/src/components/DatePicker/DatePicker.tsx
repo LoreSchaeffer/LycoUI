@@ -1,4 +1,5 @@
 import './DatePicker.scss';
+import {PickerIcon} from './PickerIcon';
 import {type CSSProperties, forwardRef, type HTMLAttributes, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState,} from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
@@ -154,7 +155,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                 setIsOpen(false);
                 inputRef.current?.focus();
             },
-            [setValue]
+            [setIsOpen, setValue]
         );
 
         const handleClear = useCallback(
@@ -219,8 +220,17 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     focusContents();
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
-                    handleInputCommit();
-                    setIsOpen(false);
+                    if (inputValue === displayValue) {
+                        if (isOpen) {
+                            setIsOpen(false);
+                        } else {
+                            setIsOpen(true);
+                            focusContents();
+                        }
+                    } else {
+                        handleInputCommit();
+                        setIsOpen(false);
+                    }
                 } else if (e.key === 'Escape' && isOpen) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -229,7 +239,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     setIsOpen(false);
                 }
             },
-            [disabled, focusContents, handleInputCommit, isOpen]
+            [disabled, displayValue, focusContents, handleInputCommit, inputValue, isOpen, setIsOpen]
         );
 
         const colorBase = isColored
@@ -274,12 +284,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                 >
                     {/* Calendar icon */}
                     <span className="datepicker-icon" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
+                        <PickerIcon name="date"/>
                     </span>
 
                     <input
@@ -325,9 +330,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     )}
 
                     {/* Chevron */}
-                    <svg className="datepicker-chevron" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="6 9 12 15 18 9"/>
-                    </svg>
+                    <PickerIcon name="chevron" className="datepicker-chevron"/>
                 </div>
 
                 {isOpen && createPortal(

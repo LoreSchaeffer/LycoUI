@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Layout parity</title>
+    </head>
+    <body>
+        <main style="padding: var(--spacing-4)">
+            <section id="html-layout" style="inline-size: min(100%, 270px)">
+                <div class="btn-group btn-group-responsive" role="group" aria-label="HTML actions">
+                    <button type="button" class="btn btn-sm">Previous record</button>
+                    <button type="button" class="btn btn-sm">Save changes</button>
+                    <button type="button" class="btn btn-sm">Publish record</button>
+                </div>
+                <div class="row" data-testid="grid">
+                    <div class="col col-6">
+                        <div class="row" data-testid="nested">
+                            <div class="col col-6">A</div>
+                            <div class="col col-6">B</div>
+                        </div>
+                    </div>
+                    <div class="col col-6">C</div>
+                </div>
+                <ol class="timeline timeline-vertical timeline-end">
+                    <li class="timeline-item">
+                        <span class="timeline-icon-wrapper"><span class="timeline-icon"></span></span>
+                        <div class="timeline-content">First event</div>
+                    </li>
+                    <li class="timeline-item">
+                        <span class="timeline-icon-wrapper"><span class="timeline-icon"></span></span>
+                        <div class="timeline-content">Next event</div>
+                    </li>
+                </ol>
+            </section>
+            <section id="react-layout" style="inline-size: min(100%, 270px)"></section>
+            <section data-testid="utility" class="gap-0 md:gap-4 p-0 xxl:p-8"></section>
+            <section data-testid="semantic-colors" style="background-color: var(--surface-floating)">
+                <span class="text-success">Success</span>
+                <span class="text-warning">Warning</span>
+                <span class="text-danger">Danger</span>
+                <span class="text-info">Info</span>
+            </section>
+            <section aria-label="HTML touch controls">
+                <div class="input"><input type="text" class="input-field" aria-label="Text field"></div>
+                <nav class="navbar"><button type="button" class="navbar-toggle" aria-label="Navigation"><span></span></button></nav>
+                <a class="sidebar-link" href="#html-layout">Sidebar link</a>
+                <div class="datepicker datepicker-sm"><div class="datepicker-trigger"><input class="datepicker-input" aria-label="Date field"></div></div>
+            </section>
+        </main>
+        <script type="module" src="/p2-layout.tsx"></script>
+    </body>
+</html>

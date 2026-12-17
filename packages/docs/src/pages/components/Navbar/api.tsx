@@ -51,7 +51,7 @@ const navbarBrandProps: PropDefinition[] = [
         name: 'centered',
         type: 'boolean',
         defaultValue: 'false',
-        description: 'Absolutely centers the brand icon within the navbar.'
+        description: 'Centers the brand between the navigation regions. In HTML use .navbar-brand-centered on the brand and .navbar-centered on its navbar.'
     }
 ];
 

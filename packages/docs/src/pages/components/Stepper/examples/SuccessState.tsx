@@ -6,9 +6,8 @@ export const description = 'Demonstrates a step explicitly marked as successful 
 export const order = 5;
 
 export const vanillaHtml = `
-<ol class="stepper stepper-horizontal">
-  <li class="step is-completed">
-    <span class="hidden">Completed: </span>
+<ol class="stepper stepper-horizontal" data-active-step="1">
+  <li class="step">
     <div class="step-header">
       <div class="step-icon">1</div>
     </div>
@@ -16,7 +15,7 @@ export const vanillaHtml = `
       <div class="step-title">Data Validation</div>
     </div>
   </li>
-  <li class="step is-success is-active" aria-current="step">
+  <li class="step is-success">
     <div class="step-header">
       <div class="step-icon">
         <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>

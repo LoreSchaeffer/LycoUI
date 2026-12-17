@@ -8,6 +8,8 @@ import {getVariantColor} from '../../utils/theme';
 import {SelectRenderer} from './SelectRenderer';
 import {filterSelectOptions, findSelectableOption, isSelectableOption, resolveSelectDraft, selectOptionLabel} from './select-model';
 import {useSelectState} from './useSelectState';
+import {createDismissableLayer} from '../../interaction/dismissable-layer';
+import {floatingPortalHost, watchFloatingPosition} from '../../interaction/floating-position';
 
 export interface SelectOption {
     label?: string;
@@ -47,7 +49,6 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(({
     const [error, setError] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const listboxRef = useRef<HTMLUListElement>(null);
-    const [dropdownStyles, setDropdownStyles] = useState<CSSProperties>({});
     const {allOptions, visibleOptions} = useSelectState(options, draft ?? '', searchable, isOpen);
     const selected = allOptions.find(option => option.value !== undefined && option.value === value && !option.isSpacer);
     const selectedText = selected ? selectOptionLabel(selected) : allowCustomValues ? String(value ?? '') : '';
@@ -58,31 +59,12 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(({
     const rootProps = Object.fromEntries(Object.entries(props).filter(([name]) => !name.startsWith('aria-')));
     const describedBy = [controlAria['aria-describedby'], error ? errorId : undefined].filter(Boolean).join(' ');
 
-    const updatePosition = useCallback(() => {
-        if (!containerRef.current || !listboxRef.current) return;
-        const rect = containerRef.current.getBoundingClientRect();
-        const nextStyles: CSSProperties = {
-            position: 'absolute',
-            top: `${rect.bottom + window.scrollY + 8}px`,
-            left: `${rect.left + window.scrollX}px`,
-            width: `${rect.width}px`,
-            zIndex: 'var(--z-dropdown, 1050)',
-            ...(variant !== 'default' ? {'--select-color-base': getVariantColor(variant)} : {}),
-        };
-        Object.assign(listboxRef.current.style, nextStyles);
-        setDropdownStyles(nextStyles);
-    }, [variant]);
-
     useLayoutEffect(() => {
-        if (!isOpen) return;
-        updatePosition();
-        window.addEventListener('scroll', updatePosition, true);
-        window.addEventListener('resize', updatePosition);
-        return () => {
-            window.removeEventListener('scroll', updatePosition, true);
-            window.removeEventListener('resize', updatePosition);
-        };
-    }, [isOpen, updatePosition]);
+        if (!isOpen || !containerRef.current || !listboxRef.current) return;
+        return watchFloatingPosition(listboxRef.current, containerRef.current, {
+            placement: 'bottom', align: 'start', gap: 8, matchAnchorWidth: true, maxHeight: 250,
+        });
+    }, [isOpen]);
 
     useLayoutEffect(() => {
         if (!isOpen || !activeOption) return;
@@ -139,14 +121,19 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(({
     }, [clearDraft, close, disabled, isOpen]);
 
     useEffect(() => {
-        if (!isOpen) return;
-        const handleOutsideClick = (event: MouseEvent) => {
-            const target = event.target as Node;
-            if (!containerRef.current?.contains(target) && !listboxRef.current?.contains(target)) finishEditing();
-        };
-        document.addEventListener('mousedown', handleOutsideClick);
-        return () => document.removeEventListener('mousedown', handleOutsideClick);
-    }, [finishEditing, isOpen]);
+        const container = containerRef.current;
+        if (!isOpen || !container) return;
+        return createDismissableLayer({
+            owner: container.ownerDocument,
+            contains: target => container.contains(target) || Boolean(listboxRef.current?.contains(target)),
+            onDismiss: reason => {
+                if (reason === 'escape') {
+                    clearDraft();
+                    close();
+                } else finishEditing();
+            },
+        });
+    }, [clearDraft, close, finishEditing, isOpen]);
 
     const open = (direction: 1 | -1 = 1) => {
         if (disabled || isOpen) return;
@@ -206,7 +193,8 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(({
         options={visibleOptions} selected={selected} value={value} placeholder={placeholder} icon={icon}
         size={size} disabled={disabled} searchable={searchable} open={isOpen} error={error} errorId={errorId}
         dropdownId={dropdownId} focusedIndex={activeOption ? focusedIndex : -1} inputValue={draft ?? selectedText}
-        dropdownStyles={dropdownStyles} listboxRef={listboxRef}
+        dropdownStyles={variant !== 'default' ? {'--select-color-base': getVariantColor(variant)} as CSSProperties : undefined}
+        portalHost={isOpen && containerRef.current ? floatingPortalHost(containerRef.current) : undefined} listboxRef={listboxRef}
         controlProps={{
             ...controlAria,
             id: controlId,

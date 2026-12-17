@@ -89,7 +89,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         const handleFocus = useCallback((e: React.FocusEvent<HTMLTextAreaElement>) => {
             focus();
             onFocus?.(e);
-        }, [onFocus]);
+        }, [focus, onFocus]);
 
         const handleBlur = useCallback((e: React.FocusEvent<HTMLTextAreaElement>) => {
             blur();
@@ -100,7 +100,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             }
 
             onBlur?.(e);
-        }, [onBlur, validation, validate]);
+        }, [blur, markBlurred, onBlur, validation, validate]);
 
         const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
             syncInputState(e.target.value);
@@ -110,7 +110,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             }
 
             onChange?.(e);
-        }, [onChange, validation, hasBlurred, validate]);
+        }, [syncInputState, onChange, validation, hasBlurred, validate]);
 
         const {state: visualValidation, message: displayMessage} = fieldValidation;
 

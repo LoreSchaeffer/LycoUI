@@ -1,6 +1,8 @@
+import {breakpoints} from '../../styles/breakpoints';
+
 export type NativePickerType = 'date' | 'time' | 'datetime-local';
 
-export const pickerCompactQuery = '(max-width: 768px)';
+export const pickerCompactQuery = `(max-width: ${breakpoints.md})`;
 
 export function supportsNativePickerInput(document: Document, type: NativePickerType): boolean {
     const probe = document.createElement('input');

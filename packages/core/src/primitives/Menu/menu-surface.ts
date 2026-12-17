@@ -1,4 +1,5 @@
-import {computeFloatingPosition, type Rect} from '../../interaction/floating-position';
+import {createDismissableLayer} from '../../interaction/dismissable-layer';
+import {floatingPortalHost, watchFloatingPosition, type Rect} from '../../interaction/floating-position';
 
 export const menuSelector = '[role="menu"]';
 const itemSelector = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
@@ -97,87 +98,26 @@ export class MenuTree {
     dismissOutside(trigger: HTMLElement | null, onDismiss: () => void): () => void {
         const doc = trigger?.ownerDocument ?? this.surfaces.values().next().value?.ownerDocument;
         if (!doc) return () => {};
-        const outside = (event: Event) => {
-            const path = event.composedPath();
-            if ((trigger && path.includes(trigger)) || [...this.surfaces].some(surface => path.includes(surface))) return;
-            onDismiss();
-        };
-        const pointerEvent = doc.defaultView && 'PointerEvent' in doc.defaultView ? 'pointerdown' : 'mousedown';
-        doc.addEventListener(pointerEvent, outside, true);
-        doc.addEventListener('focusin', outside, true);
-        return () => {
-            doc.removeEventListener(pointerEvent, outside, true);
-            doc.removeEventListener('focusin', outside, true);
-        };
+        return createDismissableLayer({
+            owner: doc,
+            contains: (_, path) => (trigger !== null && path.includes(trigger)) || [...this.surfaces].some(surface => path.includes(surface)),
+            onDismiss,
+            focus: true,
+        });
     }
 }
 
 export type MenuAnchor = HTMLElement | Rect;
 
 export function menuPortalHost(anchor: HTMLElement | null): HTMLElement {
-    return anchor?.closest('dialog') ?? anchor?.ownerDocument.body ?? document.body;
-}
-
-function viewportRect(doc: Document): Rect {
-    const view = doc.defaultView;
-    const visual = view?.visualViewport;
-    return {
-        top: visual?.offsetTop ?? 0,
-        left: visual?.offsetLeft ?? 0,
-        width: visual?.width ?? (doc.documentElement.clientWidth || view?.innerWidth || 0),
-        height: visual?.height ?? (doc.documentElement.clientHeight || view?.innerHeight || 0),
-    };
-}
-
-function menuPosition(anchor: Rect, surface: Rect, viewport: Rect, direction: 'ltr' | 'rtl', side: boolean) {
-    const gutter = 8;
-    if (!side) return computeFloatingPosition({anchor, surface, viewport, direction, placement: 'bottom', gap: anchor.height ? 4 : 0, gutter, align: 'start'});
-    const maxWidth = Math.max(0, viewport.width - gutter * 2);
-    const maxHeight = Math.max(0, viewport.height - gutter * 2);
-    const width = Math.min(surface.width, maxWidth);
-    const height = Math.min(surface.height, maxHeight);
-    const minLeft = viewport.left + gutter;
-    const maxRight = viewport.left + viewport.width - gutter;
-    const after = maxRight - anchor.left - anchor.width;
-    const before = anchor.left - minLeft;
-    const right = direction === 'rtl' ? before < width && after > before : !(after < width && before > after);
-    const preferredLeft = right ? anchor.left + anchor.width : anchor.left - width;
-    return {
-        left: Math.max(minLeft, Math.min(preferredLeft, maxRight - width)),
-        top: Math.max(viewport.top + gutter, Math.min(anchor.top, viewport.top + viewport.height - gutter - height)),
-        maxWidth,
-        maxHeight,
-    };
+    return anchor ? floatingPortalHost(anchor) : document.body;
 }
 
 export function watchMenuPosition(surface: HTMLElement, anchor: MenuAnchor, side = false, directionFrom?: HTMLElement | null): () => void {
-    const doc = surface.ownerDocument;
-    const view = doc.defaultView;
-    const visual = view?.visualViewport;
-    const update = () => {
-        const viewport = viewportRect(doc);
-        const rect = 'getBoundingClientRect' in anchor ? anchor.getBoundingClientRect() : anchor;
-        const direction = view?.getComputedStyle(directionFrom ?? ('getBoundingClientRect' in anchor ? anchor : surface)).direction === 'rtl' ? 'rtl' : 'ltr';
-        surface.style.direction = direction;
-        surface.style.setProperty('--lyco-menu-max-width', `${Math.max(0, viewport.width - 16)}px`);
-        const box = surface.getBoundingClientRect();
-        const size = {
-            ...box,
-            width: Math.max(box.width, surface.scrollWidth + surface.offsetWidth - surface.clientWidth),
-            height: Math.max(box.height, surface.scrollHeight + surface.offsetHeight - surface.clientHeight),
-        };
-        const position = menuPosition(rect, size, viewport, direction, side);
-        Object.assign(surface.style, {position: 'fixed', top: `${position.top}px`, left: `${position.left}px`, maxHeight: `${position.maxHeight}px`, maxWidth: `${position.maxWidth}px`, overflow: 'auto'});
-    };
-    update();
-    view?.addEventListener('scroll', update, true);
-    view?.addEventListener('resize', update);
-    visual?.addEventListener('scroll', update);
-    visual?.addEventListener('resize', update);
-    return () => {
-        view?.removeEventListener('scroll', update, true);
-        view?.removeEventListener('resize', update);
-        visual?.removeEventListener('scroll', update);
-        visual?.removeEventListener('resize', update);
-    };
+    return watchFloatingPosition(surface, anchor, {
+        placement: side ? 'inline-end' : 'bottom',
+        gap: rect => side || !rect.height ? 0 : 4,
+        align: 'start',
+        directionFrom,
+    });
 }

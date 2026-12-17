@@ -1,7 +1,8 @@
 import './Accordion.scss';
-import React, {createContext, type CSSProperties, forwardRef, useCallback, useContext, useId, useMemo, useState} from 'react';
+import React, {createContext, type CSSProperties, forwardRef, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import clsx from 'clsx';
 import type {FullVariant} from '../../types/types';
+import {manageAccordionPanel} from './accordion-panel';
 
 interface AccordionContextValue {
     activeKeys: string[];
@@ -137,7 +138,16 @@ export const AccordionItem = forwardRef<HTMLDivElement, AccordionItemProps>((
     const headerId = `${key}-header`;
     const collapseId = `${key}-collapse`;
 
-    const isOpen = ctx.activeKeys.includes(key);
+    const isOpen = !disabled && ctx.activeKeys.includes(key);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const panelController = useRef<ReturnType<typeof manageAccordionPanel> | null>(null);
+    useLayoutEffect(() => {
+        const controller = manageAccordionPanel(panelRef.current!, buttonRef.current!);
+        panelController.current = controller;
+        return controller.destroy;
+    }, []);
+    useLayoutEffect(() => panelController.current?.setOpen(isOpen), [isOpen]);
 
     const handleToggle = useCallback(() => {
         if (!disabled) {
@@ -158,6 +168,7 @@ export const AccordionItem = forwardRef<HTMLDivElement, AccordionItemProps>((
         >
             <h2 className="accordion-header" id={headerId}>
                 <button
+                    ref={buttonRef}
                     type="button"
                     className="accordion-button"
                     aria-expanded={isOpen}
@@ -181,9 +192,11 @@ export const AccordionItem = forwardRef<HTMLDivElement, AccordionItemProps>((
                 </button>
             </h2>
             <div
+                ref={panelRef}
                 className="accordion-collapse"
                 id={collapseId}
                 aria-labelledby={headerId}
+                aria-hidden={!isOpen}
                 role="region"
             >
                 <div className="accordion-collapse-inner">

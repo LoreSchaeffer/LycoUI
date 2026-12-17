@@ -56,3 +56,17 @@ export function observeModalLabels(dialog: HTMLElement): () => void {
         }
     };
 }
+const modalBodyClasses = new WeakMap<HTMLElement, {count: number; originallyOpen: boolean}>();
+
+export function holdModalBodyClass(body: HTMLElement): () => void {
+    const state = modalBodyClasses.get(body) ?? {count: 0, originallyOpen: body.classList.contains('modal-open')};
+    modalBodyClasses.set(body, state);
+    state.count += 1;
+    body.classList.add('modal-open');
+    return () => {
+        state.count -= 1;
+        if (state.count !== 0) return;
+        if (!state.originallyOpen) body.classList.remove('modal-open');
+        modalBodyClasses.delete(body);
+    };
+}

@@ -23,6 +23,9 @@ import {initLycoDateTimePickers} from '../components/DatePicker/DateTimePicker.v
 import {initLycoDataTables} from '../components/DataTable/DataTable.vanilla';
 import {initLycoCarousels} from '../components/Carousel/Carousel.vanilla';
 import {initLycoTreeViews} from '../components/TreeView/TreeView.vanilla';
+import {initLycoAvatars} from '../components/Avatar/Avatar.vanilla';
+import {initLycoProgressBars} from '../components/ProgressBar/ProgressBar.vanilla';
+import {initLycoSteppers} from '../components/Stepper/Stepper.vanilla';
 import {controllerRegistry} from './controller-registry';
 
 export function initLycoUI(root: ParentNode = document): void {
@@ -51,6 +54,9 @@ export function initLycoUI(root: ParentNode = document): void {
   initLycoTreeViews(root);
   initLycoFileUploads(root);
   initLycoImageViewers(root);
+  initLycoAvatars(root);
+  initLycoProgressBars(root);
+  initLycoSteppers(root);
 }
 
 export function destroyLycoUI(root: ParentNode = document): void {
