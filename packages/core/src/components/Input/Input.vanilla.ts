@@ -160,6 +160,7 @@ class LycoInputController extends BaseController {
             this.syncFilledState();
             this.validation.input();
         });
+        this.listen(this.nativeInput, 'invalid', () => this.validation.invalid());
     }
 
     private handleStep(direction: 1 | -1): void {

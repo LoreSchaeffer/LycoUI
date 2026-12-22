@@ -101,7 +101,7 @@ describe('native form control contracts', () => {
         expect(new FormData(form).get('bio')).toBe('Local edit');
     });
 
-    it.each(['input', 'textarea'])('merges and clears generated message descriptions on declarative %s', (tag) => {
+    it.each(['input', 'textarea'])('waits for user edit or submit before auto validation and merges/clears descriptions on declarative %s', (tag) => {
         host.innerHTML = `<p id="hint">Hint</p><${tag} id="field" class="${tag}-custom" required aria-describedby="hint" data-validation="auto">${tag === 'textarea' ? '</textarea>' : ''}`;
         const field = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(tag)!;
         const init = tag === 'input' ? initLycoInputs : initLycoTextareas;
@@ -110,6 +110,11 @@ describe('native form control contracts', () => {
 
         field.focus();
         field.blur();
+        expect(field.getAttribute('aria-describedby')).toBe('hint');
+        expect(field.hasAttribute('aria-invalid')).toBe(false);
+        expect(host.querySelector('#field-message')).toBeNull();
+
+        field.dispatchEvent(new Event('invalid', {cancelable: true}));
         expect(field.getAttribute('aria-describedby')).toBe('hint field-message');
         expect(field.getAttribute('aria-invalid')).toBe('true');
         expect(host.querySelector('#field-message')?.getAttribute('role')).toBe('alert');
@@ -118,6 +123,36 @@ describe('native form control contracts', () => {
         field.dispatchEvent(new Event('input', {bubbles: true}));
         expect(field.getAttribute('aria-describedby')).toBe('hint');
         expect(field.hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    it('keeps a React auto-validated input neutral on focus/blur without edits and validates after edit + blur or invalid submit', async () => {
+        root = createRoot(host);
+        await act(async () => root?.render(
+            <Input
+                id="url"
+                type="url"
+                required
+                validation="auto"
+                validationFn={(value) => /^https?:\/\//.test(value) ? null : 'Enter a valid HTTP or HTTPS URL'}
+            />
+        ));
+        const input = host.querySelector('input')!;
+        const container = host.querySelector('.input')!;
+
+        await act(async () => {
+            input.focus();
+            input.blur();
+        });
+        expect(container.classList.contains('is-invalid')).toBe(false);
+        expect(input.hasAttribute('aria-invalid')).toBe(false);
+        expect(host.querySelector('.input-message')).toBeNull();
+
+        await act(async () => {
+            input.dispatchEvent(new Event('invalid', {cancelable: true}));
+        });
+        expect(container.classList.contains('is-invalid')).toBe(true);
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(host.querySelector('.input-message')?.getAttribute('role')).toBe('alert');
     });
 
     it('associates both the authored description and generated React textarea message', async () => {
@@ -134,7 +169,7 @@ describe('native form control contracts', () => {
         const init = tag === 'input' ? initLycoInputs : initLycoTextareas;
         init(host);
         field.focus();
-        field.blur();
+        field.dispatchEvent(new Event('invalid', {cancelable: true}));
 
         const generatedId = host.querySelector('[role="alert"]')!.id;
         expect(generatedId).not.toBe('field-message');

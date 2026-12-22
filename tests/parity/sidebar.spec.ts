@@ -112,3 +112,55 @@ test('both sidebar handles support keyboard bounds and pointer drag beyond the h
         await expect(sidebar).not.toHaveClass(/sidebar-resizing/);
     }
 });
+
+test('a push mini Sidebar flyout renders above positioned page content', async ({page}) => {
+    await page.setViewportSize({width: 800, height: 500});
+    await page.goto('/');
+    await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', `
+            <div style="display: flex; min-height: 400px;">
+                <aside id="stack-sidebar" class="sidebar sidebar-push is-mini">
+                    <div class="sidebar-content">
+                        <ul class="sidebar-nav">
+                            <li class="sidebar-item sidebar-dropdown">
+                                <button type="button" class="sidebar-dropdown-trigger" aria-expanded="false">
+                                    <span class="sidebar-icon">C</span>
+                                    <span class="sidebar-label">Customers</span>
+                                </button>
+                                <div class="sidebar-dropdown-menu-wrapper">
+                                    <div class="sidebar-dropdown-menu">
+                                        <a href="#active" class="sidebar-dropdown-item">Active Users</a>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </aside>
+                <main style="flex: 1; padding: 8px;">
+                    <div class="card card-padding-sm">
+                        <div class="input-wrapper">
+                            <div class="input" style="z-index: 100;">
+                                <input class="input-field" type="text" placeholder="Overlapped field" />
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        `);
+        window.lycoHarness!.init();
+    });
+
+    const sidebar = page.locator('#stack-sidebar');
+    await sidebar.locator('.sidebar-dropdown-trigger').click();
+    const item = sidebar.getByRole('link', {name: 'Active Users'});
+    await expect(item).toBeVisible();
+
+    const box = await item.boundingBox();
+    if (!box) throw new Error('Expected mini sidebar flyout item to have a bounding box');
+    const topHit = await page.evaluate(({x, y}) => {
+        const element = document.elementFromPoint(x, y);
+        return element?.closest('.sidebar-dropdown-item')?.textContent?.trim() ?? element?.className ?? null;
+    }, {x: box.x + box.width / 2, y: box.y + box.height / 2});
+
+    expect(topHit).toBe('Active Users');
+});

@@ -7,7 +7,7 @@
     top: calc(100% + var(--spacing-1));
     left: 0;
     right: auto;
-    z-index: var(--z-index-dropdown, 1030);
+    z-index: calc(var(--navbar-zindex, var(--z-sticky, 1020)) + 1);
     min-width: max-content;
     width: auto;
     padding: var(--spacing-1);

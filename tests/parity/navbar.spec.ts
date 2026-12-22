@@ -117,3 +117,48 @@ test('destroying a desktop Vanilla Navbar restores the authored mobile collapse 
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(panel).toBeHidden();
 });
+
+test('a collapsed default Navbar stays above positioned page elements when opened', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 667});
+  const navbar = await mountNavbar(page, `
+    <div style="display: grid; grid-template-rows: 64px 1fr;">
+      <nav class="navbar navbar-base" style="height: 64px;">
+        <div class="navbar-container">
+          <a class="navbar-brand" href="#">Brand</a>
+          <button type="button" class="navbar-toggle" aria-expanded="false" aria-controls="stack-panel">
+            <span></span><span></span><span></span>
+          </button>
+          <div id="stack-panel" class="navbar-collapse">
+            <div class="navbar-collapse-inner">
+              <ul class="navbar-nav">
+                <li class="navbar-item"><a class="navbar-link is-active" href="#urls">My URLs</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </nav>
+      <main style="padding: 8px;">
+        <div class="card card-padding-sm">
+          <div class="input-wrapper">
+            <div class="input" style="z-index: 100;">
+              <input class="input-field" type="text" placeholder="Paste destination URL" />
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  `);
+
+  await navbar.locator('.navbar-toggle').click();
+  const link = navbar.getByRole('link', {name: 'My URLs'});
+  await expect(link).toBeVisible();
+
+  const box = await link.boundingBox();
+  if (!box) throw new Error('Expected opened navbar link to have a bounding box');
+  const topHit = await page.evaluate(({x, y}) => {
+    const element = document.elementFromPoint(x, y);
+    return element?.closest('.navbar-link')?.textContent?.trim() ?? element?.className ?? null;
+  }, {x: box.x + box.width / 2, y: box.y + box.height / 2});
+
+  expect(topHit).toBe('My URLs');
+});

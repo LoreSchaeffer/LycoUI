@@ -68,7 +68,7 @@ export const inputProps: PropDefinition[] = [
         name: 'validation',
         type: 'InputValidation',
         defaultValue: "'disabled'",
-        description: "Controls validation behavior. 'disabled' = no validation. 'auto' = validates on blur using native constraints and validationFn. 'valid'/'invalid' = manual override.",
+        description: "Controls validation behavior. 'disabled' = no validation. 'auto' = validates after the user edits and blurs the field, or on invalid form submission, using native constraints and validationFn. 'valid'/'invalid' = manual override.",
     },
     {
         name: 'validationFn',

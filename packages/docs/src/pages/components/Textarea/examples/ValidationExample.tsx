@@ -1,7 +1,7 @@
 import {Col, Row, Textarea} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Validation States';
-export const description = <p>Use <code>data-validation="valid"</code> or <code>"invalid"</code> to set the state in HTML. Use <code>"auto"</code> to validate native constraints after blur. Omitting the attribute leaves visual validation off. Existing description IDs are retained when a message is added.</p>;
+export const description = <p>Use <code>data-validation="valid"</code> or <code>"invalid"</code> to set the state in HTML. Use <code>"auto"</code> to validate native constraints after the user edits and blurs the field, or submits an invalid form. Omitting the attribute leaves visual validation off. Existing description IDs are retained when a message is added.</p>;
 export const order = 2;
 
 export default function ValidationExample() {

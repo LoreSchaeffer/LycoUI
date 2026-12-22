@@ -49,6 +49,8 @@ export class NativeFieldValidation {
     private savedInvalid?: string | null;
     private linkedDescription?: {original: string | null; combined: string};
     private hasBlurred = false;
+    private hasEdited = false;
+    private hasSubmitted = false;
     private message?: HTMLDivElement;
 
     constructor(
@@ -65,12 +67,19 @@ export class NativeFieldValidation {
     }
 
     blur(): void {
+        if (!this.hasEdited && !this.hasSubmitted) return;
         this.hasBlurred = true;
         this.render();
     }
 
     input(): void {
-        if (this.hasBlurred) this.render();
+        this.hasEdited = true;
+        if (this.hasBlurred || this.hasSubmitted) this.render();
+    }
+
+    invalid(): void {
+        this.hasSubmitted = true;
+        this.render();
     }
 
     private render(): void {
@@ -81,10 +90,12 @@ export class NativeFieldValidation {
         const nativeValid = field.validity.valid;
         const validatorName = field.dataset.validationFn;
         const validator = validatorName ? field.ownerDocument.defaultView?.lycoValidators?.[validatorName] : undefined;
-        const customMessage = mode === 'auto' && this.hasBlurred && nativeValid && typeof validator === 'function'
+        const active = (this.hasBlurred && this.hasEdited) || this.hasSubmitted;
+        const customMessage = mode === 'auto' && active && nativeValid && typeof validator === 'function'
             ? validator(field.value) : undefined;
         const result = resolveFieldValidation({
-            mode, hasBlurred: this.hasBlurred, nativeValid, nativeMessage: field.validationMessage,
+            mode, hasBlurred: this.hasBlurred, hasEdited: this.hasEdited, hasSubmitted: this.hasSubmitted,
+            nativeValid, nativeMessage: field.validationMessage,
             customMessage, explicitMessage: field.dataset.validationMessage,
         });
 

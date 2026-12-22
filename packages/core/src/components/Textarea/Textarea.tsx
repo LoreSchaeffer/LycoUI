@@ -63,6 +63,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             onChange,
             onBlur,
             onFocus,
+            onInvalid,
             id,
             style,
             required,
@@ -78,7 +79,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
         const innerRef = useRef<HTMLTextAreaElement>(null);
         const {isFocused, isFilled, focus, blur, input: syncInputState} = useInputState(value, defaultValue);
-        const {hasBlurred, markBlurred, validate, validation: fieldValidation} = useFieldValidation(validation, validationFn, validationMessage);
+        const {handleEdit: onValidationEdit, handleBlur: onValidationBlur, handleInvalid: onValidationInvalid, validation: fieldValidation} = useFieldValidation(validation, validationFn, validationMessage);
 
         const mergedRef = useCallback((node: HTMLTextAreaElement | null) => {
             (innerRef as React.MutableRefObject<HTMLTextAreaElement | null>).current = node;
@@ -93,24 +94,20 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
         const handleBlur = useCallback((e: React.FocusEvent<HTMLTextAreaElement>) => {
             blur();
-            markBlurred();
-
-            if (validation === 'auto') {
-                validate(e.target);
-            }
-
+            onValidationBlur(e.target);
             onBlur?.(e);
-        }, [blur, markBlurred, onBlur, validation, validate]);
+        }, [blur, onBlur, onValidationBlur]);
 
         const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
             syncInputState(e.target.value);
-
-            if (validation === 'auto' && hasBlurred) {
-                validate(e.target);
-            }
-
+            onValidationEdit(e.target);
             onChange?.(e);
-        }, [syncInputState, onChange, validation, hasBlurred, validate]);
+        }, [syncInputState, onChange, onValidationEdit]);
+
+        const handleInvalid = useCallback((e: React.FormEvent<HTMLTextAreaElement>) => {
+            onValidationInvalid(e.currentTarget);
+            onInvalid?.(e);
+        }, [onInvalid, onValidationInvalid]);
 
         const {state: visualValidation, message: displayMessage} = fieldValidation;
 
@@ -145,6 +142,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
                         onChange={handleChange}
                         onFocus={handleFocus}
                         onBlur={handleBlur}
+                        onInvalid={handleInvalid}
                         required={required}
                         aria-invalid={visualValidation === 'invalid' ? true : ariaInvalid}
                         aria-describedby={fieldDescription(describedBy, displayMessage ? messageId : undefined)}

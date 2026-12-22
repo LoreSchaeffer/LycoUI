@@ -56,6 +56,7 @@ export class LycoTextareaController extends BaseController {
             this.syncFilledState();
             this.validation.input();
         });
+        this.listen(textarea, 'invalid', () => this.validation.invalid());
     }
 
     private syncFilledState(): void {

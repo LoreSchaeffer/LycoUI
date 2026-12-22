@@ -6,7 +6,7 @@
 
 .tooltip-content {
   position: fixed;
-  z-index: var(--z-index-tooltip, 1000);
+  z-index: var(--z-tooltip, 1070);
   background-color: var(--neutral-900, var(--neutral-950));
   color: var(--color-text-primary);
   font-size: var(--text-caption);

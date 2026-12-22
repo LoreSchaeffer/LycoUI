@@ -39,6 +39,11 @@ for (const {name, width, height} of viewports) {
             await expect(form.locator('.textarea-resize-vertical')).toHaveCSS('resize', 'vertical');
             await textarea.focus();
             await textarea.press('Tab');
+            await expect(textarea).not.toHaveAttribute('aria-invalid', 'true');
+            await expect(form.getByRole('alert')).toHaveCount(0);
+            await textarea.fill('Draft');
+            await textarea.fill('');
+            await textarea.press('Tab');
             await expect(textarea).toHaveAttribute('aria-invalid', 'true');
             await expect(textarea).toHaveAttribute('aria-describedby', `${stack}-hint ${stack}-bio-message`);
             await expect(form.getByRole('alert')).toBeVisible();
@@ -69,4 +74,60 @@ test('Vanilla restores authored form controls with their current values on teard
     await expect(restored).toHaveAttribute('aria-describedby', 'vanilla-hint');
     await expect(form.locator('input[name="query"].input-custom')).toBeEditable();
     await expect(form.locator('.input-wrapper, .textarea-wrapper')).toHaveCount(0);
+});
+
+test('input validation message expands wrapper height instead of overlapping following fields', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto('/');
+    await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', `
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; max-width: 340px;">
+                <input
+                    id="url-field"
+                    class="input-custom"
+                    type="url"
+                    required
+                    placeholder="Paste destination URL (https://...)"
+                    data-validation="auto"
+                    data-validation-message="Enter a valid HTTP or HTTPS URL (up to 2048 characters)"
+                />
+                <input
+                    id="code-field"
+                    class="input-custom"
+                    type="text"
+                    placeholder="Custom code (optional)"
+                />
+            </div>
+        `);
+        window.lycoHarness!.init();
+    });
+
+    const urlField = page.locator('#url-field');
+    const urlWrapper = urlField.locator('xpath=ancestor::div[contains(@class, "input-wrapper")]');
+    const codeWrapper = page.locator('#code-field').locator('xpath=ancestor::div[contains(@class, "input-wrapper")]');
+
+    const initialWrapperBox = await urlWrapper.boundingBox();
+    const initialCodeBox = await codeWrapper.boundingBox();
+    if (!initialWrapperBox || !initialCodeBox) throw new Error('Expected initial bounding boxes');
+
+    // Focusing and blurring without typing must NOT mark the field invalid
+    await urlField.click();
+    await page.locator('#code-field').click();
+    await expect(urlField).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(urlWrapper.locator('.input-message')).toHaveCount(0);
+
+    // Editing to an invalid value and blurring shows the message and pushes the next field down
+    await urlField.fill('not-a-url');
+    await page.locator('#code-field').click();
+    const message = urlWrapper.locator('.input-message-invalid');
+    await expect(message).toBeVisible();
+
+    const invalidWrapperBox = await urlWrapper.boundingBox();
+    const messageBox = await message.boundingBox();
+    const shiftedCodeBox = await codeWrapper.boundingBox();
+    if (!invalidWrapperBox || !messageBox || !shiftedCodeBox) throw new Error('Expected invalid bounding boxes');
+
+    expect(invalidWrapperBox.height).toBeGreaterThan(initialWrapperBox.height);
+    expect(shiftedCodeBox.y).toBeGreaterThanOrEqual(messageBox.y + messageBox.height);
+    expect(shiftedCodeBox.y).toBeGreaterThan(initialCodeBox.y);
 });

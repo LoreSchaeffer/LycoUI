@@ -2,7 +2,7 @@ import {useCallback, useState} from 'react';
 import {Col, Input, Row} from '@loreschaeffer/lyco-ui';
 
 export const title = 'Validation';
-export const description = <p>Validation can be automatic (based on native HTML constraints and a custom <code>validationFn</code>), or manually controlled via the <code>validation</code> prop. Auto-validation triggers after the first blur.
+export const description = <p>Validation can be automatic (based on native HTML constraints and a custom <code>validationFn</code>), or manually controlled via the <code>validation</code> prop. Auto-validation triggers after the user edits and blurs the field, or submits an invalid form.
 </p>;
 export const order = 6;
 

@@ -41,6 +41,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             onChange,
             onBlur,
             onFocus,
+            onInvalid,
             id,
             style,
             min,
@@ -60,7 +61,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
         const innerRef = useRef<HTMLInputElement>(null);
         const {isFocused, isFilled, focus, blur, input: syncInputState} = useInputState(value, defaultValue);
-        const {hasBlurred, markBlurred, validate, validation: fieldValidation} = useFieldValidation(validation, validationFn, validationMessage);
+        const {handleEdit: onValidationEdit, handleBlur: onValidationBlur, handleInvalid: onValidationInvalid, validation: fieldValidation} = useFieldValidation(validation, validationFn, validationMessage);
 
         const mergedRef = useCallback((node: HTMLInputElement | null) => {
             (innerRef as React.MutableRefObject<HTMLInputElement | null>).current = node;
@@ -85,24 +86,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
         const handleBlur = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
             blur();
-            markBlurred();
-
-            if (validation === 'auto') {
-                validate(e.target);
-            }
-
+            onValidationBlur(e.target);
             onBlur?.(e);
-        }, [blur, markBlurred, onBlur, validation, validate]);
+        }, [blur, onBlur, onValidationBlur]);
 
         const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
             syncInputState(e.target.value);
-
-            if (validation === 'auto' && hasBlurred) {
-                validate(e.target);
-            }
-
+            onValidationEdit(e.target);
             onChange?.(e);
-        }, [syncInputState, onChange, validation, hasBlurred, validate]);
+        }, [syncInputState, onChange, onValidationEdit]);
+
+        const handleInvalid = useCallback((e: React.FormEvent<HTMLInputElement>) => {
+            onValidationInvalid(e.currentTarget);
+            onInvalid?.(e);
+        }, [onInvalid, onValidationInvalid]);
 
         const handleStep = useCallback((e: React.MouseEvent, direction: 1 | -1) => {
             e.preventDefault();
@@ -122,11 +119,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             input.dispatchEvent(new Event('input', {bubbles: true}));
 
             syncInputState(input.value);
-
-            if (validation === 'auto' && hasBlurred) {
-                validate(input);
-            }
-        }, [disabled, loading, readOnly, syncInputState, validation, hasBlurred, validate]);
+            onValidationEdit(input);
+        }, [disabled, loading, readOnly, syncInputState, onValidationEdit]);
 
         const {state: visualValidation, message: displayMessage} = fieldValidation;
 
@@ -183,6 +177,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                         onChange={handleChange}
                         onFocus={handleFocus}
                         onBlur={handleBlur}
+                        onInvalid={handleInvalid}
                         min={min}
                         max={max}
                         step={step}

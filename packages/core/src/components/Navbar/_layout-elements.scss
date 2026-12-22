@@ -92,6 +92,8 @@
   }
 
   &-collapse {
+    position: relative;
+    z-index: 1;
     flex-basis: 100%;
     flex-grow: 1;
     min-inline-size: 0;

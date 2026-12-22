@@ -8,9 +8,11 @@
   --sidebar-bg: var(--surface-base, var(--color-bg-root));
   --sidebar-text: var(--color-text-primary);
   --sidebar-border: var(--color-border-subtle);
+  --sidebar-zindex: var(--z-sticky, 1020);
   --sidebar-transition: transform var(--duration-normal) var(--ease-default);
 
   position: relative;
+  z-index: var(--sidebar-zindex);
   display: flex;
   flex-direction: column;
   width: var(--sidebar-width);
@@ -23,15 +25,16 @@
   flex-shrink: 0;
 
   // Modifiers
-  &-fixed,
   &-fixed {
+    --sidebar-zindex: var(--z-fixed, 1030);
     position: fixed;
     top: 0;
     left: 0;
-    z-index: var(--z-index-sticky, 1020);
+    z-index: var(--sidebar-zindex);
   }
 
   &-overlay {
+    --sidebar-zindex: var(--z-modal, 1050);
     position: fixed;
     top: 0;
     left: 0;
@@ -40,7 +43,7 @@
     height: 100dvh;
     box-sizing: border-box;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-    z-index: var(--z-index-modal, 1050);
+    z-index: var(--sidebar-zindex);
     transform: translateX(-100%);
     visibility: hidden;
     box-shadow: var(--shadow-xl);
@@ -161,7 +164,7 @@
     height: 100%;
     cursor: ew-resize;
     touch-action: none;
-    z-index: var(--z-base, 10);
+    z-index: 10;
     transition: background-color var(--duration-fast) var(--ease-default);
 
     &:hover, &:active, &:focus-visible {

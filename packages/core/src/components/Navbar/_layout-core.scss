@@ -28,11 +28,12 @@
   --navbar-bg: var(--surface-base, var(--color-bg-root));
   --navbar-text: var(--color-text-primary);
   --navbar-padding-x: var(--spacing-5);
-  --navbar-zindex: var(--z-index-sticky, 1020);
+  --navbar-zindex: var(--z-sticky, 1020);
   --navbar-border: var(--color-border-subtle);
   --navbar-height: 64px;
 
   position: relative;
+  z-index: var(--navbar-zindex);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -71,6 +72,7 @@
   }
 
   &-fixed {
+    --navbar-zindex: var(--z-fixed, 1030);
     position: fixed;
     top: 0;
     left: 0;
