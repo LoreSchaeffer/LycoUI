@@ -38,9 +38,17 @@
   }
 
   &-toggle {
+    // Fixed bar geometry so the "X" stays symmetric regardless of the button
+    // size (e.g. --control-min-target grows it on coarse pointers).
+    --navbar-toggle-bar-height: 2px;
+    --navbar-toggle-bar-gap: 0.3125rem;
+    --navbar-toggle-bar-shift: calc(var(--navbar-toggle-bar-height) + var(--navbar-toggle-bar-gap));
+
     display: flex;
     flex-direction: column;
-    justify-content: space-around;
+    justify-content: center;
+    align-items: center;
+    gap: var(--navbar-toggle-bar-gap);
     width: var(--control-compact-icon, 2.25rem);
     height: var(--control-compact-icon, 2.25rem);
     min-inline-size: var(--control-min-target, 0px);
@@ -67,18 +75,19 @@
 
     span {
       display: block;
+      flex-shrink: 0;
       width: 100%;
-      height: 2px;
+      height: var(--navbar-toggle-bar-height);
       background-color: currentColor;
-      border-radius: 2px;
+      border-radius: var(--navbar-toggle-bar-height);
       transition: background-color var(--duration-normal) var(--ease-default),
-      color var(--duration-normal) var(--ease-default),
+      opacity var(--duration-normal) var(--ease-default),
       transform var(--duration-normal) var(--ease-default);
     }
 
     &[aria-expanded="true"] {
       span:nth-child(1) {
-        transform: translateY(0.55rem) rotate(45deg);
+        transform: translateY(var(--navbar-toggle-bar-shift)) rotate(45deg);
       }
 
       span:nth-child(2) {
@@ -86,7 +95,7 @@
       }
 
       span:nth-child(3) {
-        transform: translateY(-0.55rem) rotate(-45deg);
+        transform: translateY(calc(-1 * var(--navbar-toggle-bar-shift))) rotate(-45deg);
       }
     }
   }
